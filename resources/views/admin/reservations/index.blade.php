@@ -2,7 +2,8 @@
 @section('title', 'Reservations')
 @section('sidebar') @include('partials.admin-nav') @endsection
 @section('content')
-<h3 class="mb-3">Reservations</h3>
+<h3 class="mb-2">Reservations</h3>
+<p class="text-muted small"><i class="bi bi-geo-alt"></i> Ready copies are kept on the {{ \App\Support\LibrarySettings::get('pickup_location') }}. The location can be changed under Loan rules &amp; fines.</p>
 @php($status = request('status', 'open'))
 <ul class="nav nav-pills mb-3">
     @foreach(['open' => 'Open', 'fulfilled' => 'Fulfilled', 'expired' => 'Expired', 'cancelled' => 'Cancelled', 'all' => 'All'] as $key => $label)

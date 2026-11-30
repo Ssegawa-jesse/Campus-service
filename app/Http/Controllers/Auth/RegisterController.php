@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Member;
 use App\Models\User;
+use App\Rules\MubsEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -24,9 +25,11 @@ class RegisterController extends Controller
 
     public function store(Request $request)
     {
+        Member::prepareEmail($request);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email', new MubsEmail($request->input('type'))],
             'phone' => ['required', 'string', 'regex:/^\+?[0-9 ]{9,15}$/'],
             'type' => ['required', Rule::in(['student', 'staff'])],
             'member_no' => ['nullable', 'string', 'max:30', 'unique:members,member_no'],
@@ -34,6 +37,7 @@ class RegisterController extends Controller
         ] + Member::profileRules(), [
             'phone.regex' => 'Enter a valid phone number, e.g. 0772123456.',
             'member_no.unique' => 'This student/staff number is already registered.',
+            'email.unique' => 'An account with this email already exists. Log in or reset your password.',
         ] + Member::profileMessages());
 
         $user = DB::transaction(function () use ($data) {

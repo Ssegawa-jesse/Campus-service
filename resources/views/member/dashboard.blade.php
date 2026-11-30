@@ -85,6 +85,7 @@
                             <div class="fw-medium text-truncate">{{ $r->book->title }}</div>
                             @if($r->status === 'ready')
                                 <span class="badge soft-teal"><i class="bi bi-check-circle"></i> Ready — collect by {{ $r->expires_at->format('d M') }}</span>
+                                <div class="small mt-1"><i class="bi bi-geo-alt-fill text-danger"></i> {{ $r->pickupLocation() }}@if($r->copy) · copy <code>{{ $r->copy->code }}</code>@endif</div>
                             @else
                                 <span class="badge soft-indigo">Waiting · #{{ $r->position() }} in line</span>
                             @endif

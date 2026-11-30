@@ -27,6 +27,7 @@
                         @if($myReservation)
                             <div class="fw-semibold"><i class="bi bi-bookmark-check-fill"></i>
                                 {{ $myReservation->status === 'ready' ? 'A copy is held for you until '.$myReservation->expires_at->format('d M Y').'.' : 'You are number '.$myReservation->position().' in the waiting list.' }}</div>
+                            <div class="small mt-1"><i class="bi bi-geo-alt-fill"></i> {{ $myReservation->status === 'ready' ? 'Collect it from the' : 'It will be held for you at the' }} {{ $myReservation->pickupLocation() }}@if($myReservation->status === 'ready' && $myReservation->copy) (copy <code>{{ $myReservation->copy->code }}</code>)@endif.</div>
                         @elseif(auth()->user()->member)
                             <form method="POST" action="{{ route('my.reservations.store', $book) }}">@csrf
                                 <button class="btn btn-primary"><i class="bi bi-bookmark-plus"></i> Reserve — SMS me when it's back</button>

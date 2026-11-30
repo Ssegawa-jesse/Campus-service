@@ -31,6 +31,22 @@ class Reservation extends Model
         return $this->belongsTo(Copy::class);
     }
 
+    public function pickupLocation(): string
+    {
+        return (string) \App\Support\LibrarySettings::get('pickup_location');
+    }
+
+    /** Where the member collects the book, e.g. for a ready reservation: place, copy code and shelf. */
+    public function pickupDetails(): string
+    {
+        $details = 'Collect it from the '.$this->pickupLocation();
+        if ($this->copy) {
+            $details .= '. Held copy: '.$this->copy->code;
+        }
+
+        return $details.'.';
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, ['waiting', 'ready'], true);

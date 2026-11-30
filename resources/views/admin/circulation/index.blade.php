@@ -104,6 +104,9 @@
             await scanner.start({facingMode: 'environment'}, {fps: 10, qrbox: 220}, text => {
                 if (text === last && Date.now() - lastAt < 3000) return;
                 last = text; lastAt = Date.now();
+                // Library card QR codes hold a link; keep just the member number.
+                const m = text.match(/\/card\/([^/?#]+)/);
+                if (m) text = decodeURIComponent(m[1]);
                 target.value = text;
                 preview(text);
                 if (target.id === 'member_no') highlight(document.getElementById('issue_copy'));

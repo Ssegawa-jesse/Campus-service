@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Member;
+use App\Rules\MubsEmail;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -21,7 +22,10 @@ class ProfileController extends Controller
 
         $rules = [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            // Students' email is their student number, which is also their library number, so it cannot change.
+            'email' => $member?->type === 'student'
+                ? ['required', Rule::in([$user->email])]
+                : ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id), new MubsEmail],
             'phone' => ['required', 'string', 'regex:/^\+?[0-9 ]{9,15}$/'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ];
@@ -29,7 +33,8 @@ class ProfileController extends Controller
             $rules += Member::profileRules(required: false);
         }
 
-        $data = $request->validate($rules, Member::profileMessages());
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+        $data = $request->validate($rules, Member::profileMessages() + ['email.in' => 'Your email is linked to your student number and cannot be changed.']);
 
         $user->update($request->only('name', 'email', 'phone'));
         $user->replacePhoto($request->file('photo'));

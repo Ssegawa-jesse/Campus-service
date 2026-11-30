@@ -42,7 +42,7 @@ class PagesTest extends TestCase
 
     public function test_member_pages_render(): void
     {
-        $user = User::where('email', 'student@mubs.ac.ug')->first();
+        $user = User::where('email', '2400720657@mubs.ac.ug')->first();
         $book = Book::first();
 
         foreach (['/dashboard', '/my/loans', '/my/reservations', '/my/fines', '/my/card', '/profile', '/recommendations/create', "/recommendations/create?book={$book->id}", "/catalogue/{$book->id}"] as $url) {
@@ -52,7 +52,7 @@ class PagesTest extends TestCase
 
     public function test_qr_codes_render_without_gd(): void
     {
-        $member = User::where('email', 'student@mubs.ac.ug')->first();
+        $member = User::where('email', '2400720657@mubs.ac.ug')->first();
         $librarian = User::where('email', 'librarian@mubs.ac.ug')->first();
 
         $this->actingAs($member)->get('/my/card')->assertOk()->assertSee('<svg', false);
@@ -61,7 +61,7 @@ class PagesTest extends TestCase
 
     public function test_members_cannot_open_staff_pages(): void
     {
-        $user = User::where('email', 'student@mubs.ac.ug')->first();
+        $user = User::where('email', '2400720657@mubs.ac.ug')->first();
 
         $this->actingAs($user)->get('/admin/books')->assertForbidden();
         $this->actingAs($user)->get('/admin/circulation')->assertForbidden();

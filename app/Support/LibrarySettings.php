@@ -12,6 +12,7 @@ class LibrarySettings
 {
     public const DEFAULTS = [
         'library_name' => 'MUBS Library',
+        'pickup_location' => 'Reservations (hold) shelf at the Circulation Desk, MUBS Library, Nakawa main campus',
         'loan_days_student' => 14,
         'loan_days_staff' => 30,
         'max_loans_student' => 3,
@@ -26,6 +27,7 @@ class LibrarySettings
 
     public const LABELS = [
         'library_name' => 'Library name',
+        'pickup_location' => 'Where members collect reserved books',
         'loan_days_student' => 'Loan period for students (days)',
         'loan_days_staff' => 'Loan period for staff (days)',
         'max_loans_student' => 'Maximum books a student may borrow',
@@ -37,6 +39,9 @@ class LibrarySettings
         'reservation_hold_days' => 'Days a reserved copy is held for collection',
         'reminder_days_before' => 'Send due-date reminder this many days before',
     ];
+
+    /** Settings that hold text rather than numbers. */
+    public const TEXT = ['library_name', 'pickup_location'];
 
     protected static ?array $cache = null;
 

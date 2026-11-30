@@ -203,3 +203,4 @@ footer.sl-footer a { color: #c7d2fe; }
     .library-card { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .icon-bubble { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 1.45rem; color: #fff; }
+.mubs-logo { background: #fff; border-radius: 50%; padding: 2px; object-fit: contain; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }

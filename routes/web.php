@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
+use App\Http\Controllers\CardController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
@@ -25,6 +26,8 @@ Route::get('/catalogue', [CatalogController::class, 'index'])->name('catalog.ind
 Route::get('/catalogue/{book}', [CatalogController::class, 'show'])->name('catalog.show');
 Route::get('/resources', [ResourceController::class, 'index'])->name('resources.index');
 Route::get('/recommendations', [SuggestionController::class, 'index'])->name('suggestions.index');
+// Opened by scanning a library card's QR code (signed link, so it cannot be guessed).
+Route::get('/card/{member}', CardController::class)->middleware('signed:relative')->name('card.verify');
 
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');

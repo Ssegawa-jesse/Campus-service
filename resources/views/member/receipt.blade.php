@@ -6,7 +6,7 @@
         <div class="card shadow-sm">
             <div class="card-body p-4">
                 <div class="text-center mb-3">
-                    <i class="bi bi-receipt fs-1 text-success"></i>
+                    <img src="{{ asset('images/mubs-logo.png') }}" alt="MUBS logo" class="mubs-logo" style="width:70px;height:70px">
                     <h4 class="mb-0">Payment receipt</h4>
                     <small class="text-muted">{{ \App\Support\LibrarySettings::get('library_name') }}</small>
                 </div>

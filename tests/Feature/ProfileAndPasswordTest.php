@@ -110,13 +110,13 @@ class ProfileAndPasswordTest extends TestCase
     public function test_registration_with_photo(): void
     {
         $this->post('/register', [
-            'name' => 'Photo Person', 'email' => 'photo@example.com', 'phone' => '0772123456', 'type' => 'student',
+            'name' => 'Photo Person', 'email' => '2400700001@mubs.ac.ug', 'phone' => '0772123456', 'type' => 'student',
             'programme' => 'BCOM', 'date_of_birth' => '2005-01-01', 'year_of_study' => 1,
             'password' => 'secret123', 'password_confirmation' => 'secret123',
             'photo' => $this->photo('me.jpg'),
         ])->assertRedirect('/dashboard');
 
-        $user = User::where('email', 'photo@example.com')->first();
+        $user = User::where('email', '2400700001@mubs.ac.ug')->first();
         Storage::disk('public')->assertExists($user->photo);
         $this->assertSame(1, $user->member->year_of_study);
     }
@@ -124,7 +124,7 @@ class ProfileAndPasswordTest extends TestCase
     public function test_students_must_give_year_of_study_when_registering(): void
     {
         $this->post('/register', [
-            'name' => 'No Year', 'email' => 'ny@example.com', 'phone' => '0772123456', 'type' => 'student',
+            'name' => 'No Year', 'email' => '2400700002@mubs.ac.ug', 'phone' => '0772123456', 'type' => 'student',
             'programme' => 'BCOM', 'date_of_birth' => '2005-01-01',
             'password' => 'secret123', 'password_confirmation' => 'secret123',
         ])->assertSessionHasErrors('year_of_study');

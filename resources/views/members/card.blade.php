@@ -4,13 +4,13 @@
 @php($user = $member->user)
 <div class="text-center mb-4 no-print">
     <h3 class="mb-1">Library membership card</h3>
-    <p class="text-muted mb-0">Show this card (or its QR code) at the counter to borrow books.</p>
+    <p class="text-muted mb-0">Show this card at the counter to borrow books. Scanning the QR code with any phone shows the card holder's details.</p>
 </div>
 <div class="d-flex justify-content-center">
     <div class="library-card">
         <div class="lc-head">
             <div class="d-flex align-items-center gap-2">
-                <span style="width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:1.2rem"><i class="bi bi-book-half"></i></span>
+                <img src="{{ asset('images/mubs-logo.png') }}" alt="MUBS logo" style="width:46px;height:46px;background:#fff;border-radius:50%;padding:2px">
                 <div><div class="org">{{ \App\Support\LibrarySettings::get('library_name') }}</div><div class="sub">Makerere University Business School</div></div>
             </div>
             <span class="badge rounded-pill text-bg-light text-primary text-uppercase">{{ $member->type }}</span>
@@ -30,7 +30,7 @@
                     <dt>Phone</dt><dd>{{ $user->phone ?: '—' }}</dd>
                 </dl>
             </div>
-            <div class="lc-qr">{!! \App\Support\Qr::svg($member->member_no, 120) !!}</div>
+            <div class="lc-qr">{!! \App\Support\Qr::svg($member->cardUrl(), 120) !!}</div>
         </div>
         <div class="lc-foot">
             <span>Library No. <code>{{ $member->member_no }}</code></span>

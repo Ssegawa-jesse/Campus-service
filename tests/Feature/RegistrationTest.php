@@ -14,7 +14,7 @@ class RegistrationTest extends TestCase
     {
         $this->post('/register', [
             'name' => 'Jane Student',
-            'email' => 'jane@example.com',
+            'email' => '2400799999@mubs.ac.ug',
             'phone' => '0772123456',
             'type' => 'student',
             'member_no' => '2400799999',
@@ -25,7 +25,7 @@ class RegistrationTest extends TestCase
             'password_confirmation' => 'secret123',
         ])->assertRedirect('/dashboard');
 
-        $user = User::where('email', 'jane@example.com')->first();
+        $user = User::where('email', '2400799999@mubs.ac.ug')->first();
         $this->assertAuthenticatedAs($user);
         $this->assertSame('member', $user->role);
         $this->assertSame('2400799999', $user->member->member_no);
@@ -35,12 +35,12 @@ class RegistrationTest extends TestCase
     public function test_library_number_is_generated_when_blank(): void
     {
         $this->post('/register', [
-            'name' => 'Staff Person', 'email' => 'staff@example.com', 'phone' => '0701234567', 'type' => 'staff',
+            'name' => 'Staff Person', 'email' => 'j.okello@mubs.ac.ug', 'phone' => '0701234567', 'type' => 'staff',
             'programme' => 'Faculty of Computing', 'date_of_birth' => '1985-01-01',
             'password' => 'secret123', 'password_confirmation' => 'secret123',
         ])->assertRedirect('/dashboard');
 
-        $this->assertStringStartsWith('STF', User::where('email', 'staff@example.com')->first()->member->member_no);
+        $this->assertStringStartsWith('STF', User::where('email', 'j.okello@mubs.ac.ug')->first()->member->member_no);
     }
 
     public function test_registration_rejects_duplicates_and_bad_input(): void

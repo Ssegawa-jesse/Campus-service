@@ -44,7 +44,7 @@ class DashboardController extends Controller
         return view('member.dashboard', [
             'member' => $member,
             'loans' => $member->activeLoans()->with('copy.book.authors')->orderBy('due_at')->get(),
-            'reservations' => $member->reservations()->whereIn('status', ['waiting', 'ready'])->with('book.authors')->get(),
+            'reservations' => $member->reservations()->whereIn('status', ['waiting', 'ready'])->with('book.authors', 'copy')->get(),
             'borrowedTotal' => $member->loans()->count(),
             'forYou' => Book::with('authors')->withCount(['copies', 'availableCopies'])->has('availableCopies')
                 ->whereNotIn('id', $member->loans()->join('copies', 'copies.id', '=', 'loans.copy_id')->select('copies.book_id'))

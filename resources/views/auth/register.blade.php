@@ -14,15 +14,16 @@
                     <label class="form-label">I am a *</label>
                     <select name="type" class="form-select" required>
                         <option value="student" @selected(old('type') === 'student')>Student</option>
-                        <option value="staff" @selected(old('type') === 'staff')>Staff member</option>
+                        <option value="staff" @selected(old('type') === 'staff')>Lecturer / staff</option>
                     </select>
                 </div>
-                <div class="col-md-6"><label class="form-label">Email *</label><input type="email" name="email" value="{{ old('email') }}" class="form-control" required></div>
+                <div class="col-md-6"><label class="form-label">MUBS email *</label><input type="email" name="email" value="{{ old('email') }}" class="form-control" placeholder="2400725284@mubs.ac.ug" pattern=".+@mubs\.ac\.ug" title="Use your MUBS email ending in @mubs.ac.ug" required>
+                    <div class="form-text email-hint">Students: your student number email, e.g. 2400725284@mubs.ac.ug. It becomes your library number.</div></div>
                 <div class="col-md-6"><label class="form-label">Phone (for SMS reminders) *</label><input name="phone" value="{{ old('phone') }}" class="form-control" placeholder="0772123456" required></div>
                 @include('partials.member-fields', ['member' => new \App\Models\Member, 'required' => true])
-                <div class="col-md-6">
-                    <label class="form-label">Student / staff number</label>
-                    <input name="member_no" value="{{ old('member_no') }}" class="form-control" placeholder="e.g. 2400720657">
+                <div class="col-md-6 staff-no">
+                    <label class="form-label">Staff number</label>
+                    <input name="member_no" value="{{ old('member_no') }}" class="form-control" placeholder="e.g. STF0123">
                     <div class="form-text">Leave blank and we'll give you a library number.</div>
                 </div>
                 <div class="col-md-6"></div>
@@ -35,3 +36,12 @@
     </div>
 </div>
 @endsection
+@push('scripts')
+<script>
+(() => {
+    const type = document.querySelector('[name=type]'), staffNo = document.querySelector('.staff-no'), hint = document.querySelector('.email-hint');
+    const sync = () => { const staff = type.value === 'staff'; staffNo.style.display = staff ? '' : 'none'; hint.textContent = staff ? 'Lecturers and staff: your @mubs.ac.ug email.' : 'Students: your student number email, e.g. 2400725284@mubs.ac.ug. It becomes your library number.'; };
+    type.addEventListener('change', sync); sync();
+})();
+</script>
+@endpush

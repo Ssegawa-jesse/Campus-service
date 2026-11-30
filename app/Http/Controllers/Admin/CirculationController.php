@@ -59,7 +59,7 @@ class CirculationController extends Controller
     /** JSON lookup used by the scanner page to preview a member or copy. */
     public function lookup(Request $request)
     {
-        $code = trim((string) $request->query('code'));
+        $code = Member::numberFromScan((string) $request->query('code'));
 
         if ($member = Member::with('user')->where('member_no', $code)->first()) {
             return response()->json([
@@ -115,7 +115,7 @@ class CirculationController extends Controller
 
     protected function findMember(string $number): Member
     {
-        return Member::with('user')->where('member_no', trim($number))->first()
+        return Member::with('user')->where('member_no', Member::numberFromScan($number))->first()
             ?? throw ValidationException::withMessages(['member_no' => "No member found with number \"{$number}\"."]);
     }
 

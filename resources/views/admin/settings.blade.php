@@ -9,7 +9,7 @@
             @foreach($labels as $key => $label)
                 <div class="row mb-2 align-items-center">
                     <label class="col-sm-8 col-form-label">{{ $label }}</label>
-                    <div class="col-sm-4"><input name="{{ $key }}" value="{{ old($key, $settings[$key]) }}" class="form-control" {{ $key === 'library_name' ? '' : 'type=number min=0' }} required></div>
+                    <div class="col-sm-4"><input name="{{ $key }}" value="{{ old($key, $settings[$key]) }}" class="form-control" {{ in_array($key, \App\Support\LibrarySettings::TEXT, true) ? '' : 'type=number min=0' }} required></div>
                 </div>
             @endforeach
             <div><button class="btn btn-lib">Save settings</button></div>

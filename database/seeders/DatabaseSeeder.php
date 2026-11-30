@@ -28,10 +28,10 @@ class DatabaseSeeder extends Seeder
         $librarian = User::create(['name' => 'Circulation Desk', 'email' => 'librarian@mubs.ac.ug', 'phone' => '0700000002', 'password' => 'password', 'role' => 'librarian']);
 
         $people = [
-            ['Wamala Adrian', 'student@mubs.ac.ug', '0772000001', '2400720657', 'student', 'Bachelor of Business Computing', '2004-03-14', 2],
-            ['Namiiro Bronia', 'bronia@mubs.ac.ug', '0772000002', '2400718586', 'student', 'Bachelor of Business Computing', '2005-07-22', 2],
-            ['Ainembabazi Agatha', 'agatha@mubs.ac.ug', '0772000003', '2400702953', 'student', 'Bachelor of Commerce', '2003-11-02', 3],
-            ['Katusabe Brenda', 'brenda@mubs.ac.ug', '0772000004', '2400705499', 'student', 'Bachelor of Procurement and Supply Chain Management', '2006-01-30', 1],
+            ['Wamala Adrian', '2400720657@mubs.ac.ug', '0772000001', '2400720657', 'student', 'Bachelor of Business Computing', '2004-03-14', 2],
+            ['Namiiro Bronia', '2400718586@mubs.ac.ug', '0772000002', '2400718586', 'student', 'Bachelor of Business Computing', '2005-07-22', 2],
+            ['Ainembabazi Agatha', '2400702953@mubs.ac.ug', '0772000003', '2400702953', 'student', 'Bachelor of Commerce', '2003-11-02', 3],
+            ['Katusabe Brenda', '2400705499@mubs.ac.ug', '0772000004', '2400705499', 'student', 'Bachelor of Procurement and Supply Chain Management', '2006-01-30', 1],
             ['Dr. Okello James', 'lecturer@mubs.ac.ug', '0772000005', 'STF0001', 'staff', 'Faculty of Computing and Informatics', '1982-05-18', null],
         ];
         $members = collect($people)->map(function ($p) {

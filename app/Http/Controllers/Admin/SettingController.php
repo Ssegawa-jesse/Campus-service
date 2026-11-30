@@ -22,8 +22,8 @@ class SettingController extends Controller
     public function update(Request $request)
     {
         $rules = collect(LibrarySettings::DEFAULTS)
-            ->map(fn ($default, $key) => $key === 'library_name'
-                ? ['required', 'string', 'max:100']
+            ->map(fn ($default, $key) => in_array($key, LibrarySettings::TEXT, true)
+                ? ['required', 'string', 'max:200']
                 : ['required', 'integer', 'min:0', 'max:1000000'])
             ->all();
 

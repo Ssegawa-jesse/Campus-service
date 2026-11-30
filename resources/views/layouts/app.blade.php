@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#4f46e5">
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
     <title>@yield('title', 'Home') · {{ \App\Support\LibrarySettings::get('library_name') }}</title>
     <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ asset('vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
@@ -14,7 +15,7 @@
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark sl-navbar no-print">
     <div class="container-xl">
-        <a class="navbar-brand" href="{{ route('home') }}"><span class="brand-mark"><i class="bi bi-book-half"></i></span> {{ \App\Support\LibrarySettings::get('library_name') }}</a>
+        <a class="navbar-brand" href="{{ route('home') }}"><img src="{{ asset('images/mubs-logo.png') }}" alt="MUBS logo" class="mubs-logo" style="width:40px;height:40px"> {{ \App\Support\LibrarySettings::get('library_name') }}</a>
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
         <div class="collapse navbar-collapse" id="nav">
             <ul class="navbar-nav me-auto gap-lg-1">
@@ -80,7 +81,7 @@
 
 <footer class="sl-footer py-4 no-print">
     <div class="container-xl d-flex flex-wrap justify-content-between gap-2 small">
-        <span><i class="bi bi-book-half"></i> &copy; {{ date('Y') }} {{ \App\Support\LibrarySettings::get('library_name') }} · Makerere University Business School</span>
+        <span><img src="{{ asset('images/mubs-logo.png') }}" alt="MUBS logo" class="mubs-logo" style="width:22px;height:22px"> &copy; {{ date('Y') }} {{ \App\Support\LibrarySettings::get('library_name') }} · Makerere University Business School</span>
         <span>SmartLib Library Management System</span>
     </div>
 </footer>

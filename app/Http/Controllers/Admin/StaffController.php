@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Rules\MubsEmail;
 use Illuminate\Validation\Rule;
 
 class StaffController extends Controller
@@ -63,9 +64,11 @@ class StaffController extends Controller
 
     protected function validated(Request $request, ?User $staff = null): array
     {
+        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email')))]);
+
         return $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($staff?->id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($staff?->id), new MubsEmail],
             'phone' => ['nullable', 'string', 'max:20'],
             'role' => ['required', Rule::in(['admin', 'librarian'])],
             'status' => [$staff ? 'required' : 'nullable', Rule::in(['active', 'suspended'])],

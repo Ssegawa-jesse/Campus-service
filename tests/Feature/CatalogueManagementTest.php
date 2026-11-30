@@ -32,10 +32,10 @@ class CatalogueManagementTest extends TestCase
     public function test_librarian_registers_member(): void
     {
         $this->actingAs(User::factory()->librarian()->create())->post('/admin/members', [
-            'name' => 'New Student', 'email' => 'new@example.com', 'phone' => '0772000000', 'type' => 'student', 'password' => 'password1',
+            'name' => 'New Student', 'email' => '2400700003@mubs.ac.ug', 'phone' => '0772000000', 'type' => 'student', 'password' => 'password1',
         ])->assertSessionHasNoErrors();
 
-        $this->assertSame('member', User::where('email', 'new@example.com')->first()->role);
+        $this->assertSame('member', User::where('email', '2400700003@mubs.ac.ug')->first()->role);
         $this->assertSame(1, Member::count());
     }
 

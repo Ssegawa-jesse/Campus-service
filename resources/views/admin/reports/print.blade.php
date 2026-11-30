@@ -13,6 +13,7 @@
 </head>
 <body>
 <p class="no-print"><button onclick="window.print()">Print / Save as PDF</button></p>
+<img src="{{ asset('images/mubs-logo.png') }}" alt="MUBS logo" style="width:64px;height:64px;float:left;margin-right:12px">
 <h1>{{ \App\Support\LibrarySettings::get('library_name') }} — {{ $title }}</h1>
 <div class="meta">Period {{ $from->format('d M Y') }} – {{ $to->format('d M Y') }} · Generated {{ now()->format('d M Y H:i') }} by {{ auth()->user()->name }} · {{ $rows->count() }} rows</div>
 @if($rows->isEmpty())

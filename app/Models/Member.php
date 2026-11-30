@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\URL;
 
 class Member extends Model
 {
@@ -120,6 +121,20 @@ class Member extends Model
         return $blocks;
     }
 
+    /**
+     * Lower-case the email and, for students, take the library number from the
+     * student number in the email (2400725284@mubs.ac.ug -> 2400725284).
+     */
+    public static function prepareEmail(\Illuminate\Http\Request $request): void
+    {
+        $email = mb_strtolower(trim((string) $request->input('email')));
+        $request->merge(['email' => $email]);
+
+        if ($request->input('type') === 'student' && \App\Rules\MubsEmail::isStudentEmail($email)) {
+            $request->merge(['member_no' => \App\Rules\MubsEmail::studentNumber($email)]);
+        }
+    }
+
     /** Validation rules for the details shown on the library card. */
     public static function profileRules(bool $required = true): array
     {
@@ -140,6 +155,30 @@ class Member extends Model
             'year_of_study.required_if' => 'Please select your year of study.',
             'photo.max' => 'The profile picture may not be bigger than 3 MB.',
         ];
+    }
+
+    /**
+     * Address encoded in the library card's QR code. Scanning it with any phone
+     * opens a page showing the member's details. The link is signed, so member
+     * numbers cannot simply be guessed to look other people up.
+     */
+    public function cardUrl(): string
+    {
+        $base = rtrim(config('library.qr_base_url') ?: url('/'), '/');
+
+        return $base.URL::signedRoute('card.verify', ['member' => $this->member_no], absolute: false);
+    }
+
+    /** Turn whatever the counter scanner read (a card link or a plain number) into a member number. */
+    public static function numberFromScan(string $code): string
+    {
+        $code = trim($code);
+
+        if (preg_match('#/card/([^/?\#]+)#', $code, $m)) {
+            return urldecode($m[1]);
+        }
+
+        return $code;
     }
 
     public static function generateNumber(string $type): string

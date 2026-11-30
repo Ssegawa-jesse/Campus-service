@@ -21,7 +21,7 @@
                 <div class="row g-3">
                     <div class="col-md-6"><label class="form-label">Full name</label><input name="name" value="{{ old('name', $user->name) }}" class="form-control" required></div>
                     <div class="col-md-6"><label class="form-label">Phone</label><input name="phone" value="{{ old('phone', $user->phone) }}" class="form-control" required></div>
-                    <div class="col-12"><label class="form-label">Email</label><input type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control" required></div>
+                    <div class="col-12"><label class="form-label">MUBS email</label><input type="email" name="email" value="{{ old('email', $user->email) }}" class="form-control" @readonly($user->member?->type === 'student') required>@if($user->member?->type === 'student')<div class="form-text">Your email is linked to your student number and cannot be changed.</div>@endif</div>
                     @if($user->member)
                         <input type="hidden" name="type" value="{{ $user->member->type }}">
                         @include('partials.member-fields', ['member' => $user->member])

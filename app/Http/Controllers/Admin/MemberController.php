@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Member;
 use App\Models\User;
+use App\Rules\MubsEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -130,9 +131,11 @@ class MemberController extends Controller
 
     protected function validated(Request $request, ?Member $member = null): array
     {
+        Member::prepareEmail($request);
+
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($member?->user_id)],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($member?->user_id), new MubsEmail($request->input('type'))],
             'phone' => ['required', 'string', 'regex:/^\+?[0-9 ]{9,15}$/'],
             'member_no' => ['nullable', 'string', 'max:30', Rule::unique('members')->ignore($member?->id)],
             'type' => ['required', Rule::in(['student', 'staff'])],

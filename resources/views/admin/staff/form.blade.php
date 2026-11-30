@@ -6,7 +6,7 @@
 <form method="POST" action="{{ $staff->exists ? route('admin.staff.update', $staff) : route('admin.staff.store') }}" class="card card-body shadow-sm" style="max-width: 640px">
     @csrf @if($staff->exists) @method('PUT') @endif
     <div class="mb-3"><label class="form-label">Name *</label><input name="name" value="{{ old('name', $staff->name) }}" class="form-control" required></div>
-    <div class="mb-3"><label class="form-label">Email *</label><input type="email" name="email" value="{{ old('email', $staff->email) }}" class="form-control" required></div>
+    <div class="mb-3"><label class="form-label">MUBS email *</label><input type="email" name="email" value="{{ old('email', $staff->email) }}" class="form-control" required></div>
     <div class="mb-3"><label class="form-label">Phone</label><input name="phone" value="{{ old('phone', $staff->phone) }}" class="form-control"></div>
     <div class="row g-3 mb-3">
         <div class="col"><label class="form-label">Role *</label><select name="role" class="form-select">

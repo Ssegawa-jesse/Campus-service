@@ -17,6 +17,7 @@
 <div class="sheet">
     @foreach($copies as $copy)
         <div class="label">
+            <img src="{{ asset('images/mubs-logo.png') }}" alt="" style="width:26px;height:26px;display:block;margin:0 auto 2px">
             <div class="title">{{ Str::limit($copy->book->title, 50) }}</div>
             {!! \App\Support\Qr::svg($copy->code, 110, 1) !!}
             <div><code>{{ $copy->code }}</code></div>

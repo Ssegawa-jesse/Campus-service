@@ -191,7 +191,7 @@ class CirculationService
             $next->member->user,
             'Your reserved book is ready',
             "Hello {$next->member->user->name}, \"{$title}\" that you reserved is now available. "
-            ."Collect it from the library counter by {$next->expires_at->format('d M Y')}. - ".LibrarySettings::get('library_name')
+            ."Collect it from the ".LibrarySettings::get('pickup_location')." by {$next->expires_at->format('d M Y')} (copy {$copy->code}). - ".LibrarySettings::get('library_name')
         );
 
         return $next;
