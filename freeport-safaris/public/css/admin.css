@@ -1,0 +1,42 @@
+/* Freeport Safaris admin dashboard */
+body.admin { background: #f4f2ed; }
+.admin-sidebar { background: var(--fs-green); color: #dbe7e0; min-height: 100vh; width: 250px; position: fixed; inset: 0 auto 0 0; padding: 20px 14px; z-index: 1030; transition: transform .25s; }
+.admin-sidebar .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; margin-bottom: 24px; }
+.admin-sidebar .brand img { width: 46px; height: 46px; border-radius: 10px; background: #fff; object-fit: cover; }
+.admin-sidebar .nav-link { color: #dbe7e0; border-radius: 10px; padding: .65rem .9rem; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.admin-sidebar .nav-link:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.admin-sidebar .nav-link.active { background: #fff; color: var(--fs-green); }
+.admin-sidebar .badge { margin-left: auto; }
+.admin-main { margin-left: 250px; padding: 28px; min-height: 100vh; }
+.admin-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 12px; }
+.stat-card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 4px 16px rgba(0, 0, 0, .05); height: 100%; }
+.stat-card .num { font-size: 2rem; font-weight: 800; color: var(--fs-green); line-height: 1; }
+.stat-card .lbl { color: var(--fs-muted); font-size: .85rem; }
+.panel { background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 4px 16px rgba(0, 0, 0, .05); }
+.table thead th { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--fs-muted); white-space: nowrap; }
+.table td { vertical-align: middle; }
+.thumb { width: 64px; height: 44px; object-fit: cover; border-radius: 6px; }
+.upload-preview { display: flex; flex-wrap: wrap; gap: 8px; }
+.upload-preview .item { position: relative; }
+.upload-preview img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; border: 2px solid transparent; }
+.upload-preview .item.cover img { border-color: var(--fs-terra); }
+.upload-preview .item button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; padding: 0; border-radius: 50%; font-size: .7rem; line-height: 1; }
+.upload-preview .item .cover-tag { position: absolute; bottom: 2px; left: 2px; font-size: .62rem; }
+.dropzone { border: 2px dashed var(--fs-line); border-radius: 12px; padding: 18px; text-align: center; color: var(--fs-muted); cursor: pointer; background: var(--fs-cream); }
+.dropzone.drag { border-color: var(--fs-terra); background: #fff6ec; }
+.status-Pending { background: #fff3cd; color: #8a6100; }
+.status-Confirmed { background: #d1e7dd; color: #0f5132; }
+.status-Cancelled { background: #f8d7da; color: #842029; }
+.mod-item { border: 1px solid var(--fs-line); border-radius: 12px; padding: 14px 16px; }
+.mod-item.pending { border-left: 4px solid var(--fs-gold); }
+.mod-item.approved { border-left: 4px solid #2D6A4F; }
+.msg-item.unread { border-left: 4px solid var(--fs-terra); background: #fffaf3; }
+.admin-burger { display: none; }
+@media (max-width: 991px) {
+  .admin-sidebar { transform: translateX(-100%); }
+  .admin-sidebar.open { transform: none; box-shadow: 0 0 40px rgba(0, 0, 0, .3); }
+  .admin-main { margin-left: 0; padding: 18px 16px; }
+  .admin-burger { display: inline-flex; }
+}
+.login-wrap { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(rgba(16, 41, 31, .75), rgba(16, 41, 31, .85)), url('/img/scenes/savanna.svg') center/cover; padding: 16px; }
+.login-card { background: #fff; border-radius: 20px; padding: 36px; width: 100%; max-width: 420px; box-shadow: 0 30px 60px rgba(0, 0, 0, .3); }

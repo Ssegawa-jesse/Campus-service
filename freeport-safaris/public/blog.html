@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Travel Blog | Freeport Safaris East African Ltd</title>
+  <meta name="description" content="Safari diaries, travel tips and photos from the field, posted daily by the Freeport Safaris team.">
+  <meta property="og:title" content="Daily Travel Blog | Freeport Safaris East African Ltd">
+  <meta property="og:description" content="Safari diaries, travel tips and photos from the field, posted daily by the Freeport Safaris team.">
+  <meta property="og:image" content="/img/logo.webp">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="icon" href="/img/logo.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="blog">
+  <header id="site-header" style="display:contents"></header>
+  <main>
+    <section class="page-hero" style="background-image:url('/img/scenes/nile.svg')">
+      <div class="container">
+        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active" aria-current="page">Travel Blog</li></ol></nav>
+        <h1>Daily Travel Blog</h1>
+        <p class="lead mb-0 opacity-75">Safari diaries, travel tips and fresh photos from the field.</p>
+      </div>
+    </section>
+    <section class="section bg-cream">
+      <div class="container">
+        <div class="d-flex flex-column flex-md-row gap-3 justify-content-between mb-4">
+          <div class="d-flex flex-wrap gap-2" id="catPills" aria-label="Filter by category"></div>
+          <form id="blogSearch" class="d-flex gap-2" role="search"><label for="bq" class="visually-hidden">Search posts</label><input class="form-control" id="bq" placeholder="Search posts…"><button class="btn btn-green" aria-label="Search"><i class="bi bi-search"></i></button></form>
+        </div>
+        <div id="featuredPost" class="mb-5"></div>
+        <div class="row g-4" id="postGrid"><div class="col-md-4"><div class="skeleton" style="height:360px"></div></div><div class="col-md-4"><div class="skeleton" style="height:360px"></div></div><div class="col-md-4"><div class="skeleton" style="height:360px"></div></div></div>
+      </div>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/site.js"></script>
+  <script src="/js/blog.js"></script>
+</body>
+</html>

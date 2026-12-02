@@ -1,0 +1,109 @@
+# Freeport Safaris East African Ltd — Website
+
+Tours, online bookings, a daily blog with photos, client comments and reviews, automatic emails, and **Freeport AI**, the website's travel assistant.
+
+- **CEO:** Gebukoba Brian · brianlezen@gmail.com · +256 784 857562 (calls & WhatsApp)
+- **Manager:** Ssegawa Jesse · ssegawajesse@gmail.com · +256 741 141433 (calls & WhatsApp)
+
+Built with HTML5, CSS3, Bootstrap 5 and plain JavaScript (Fetch API) on the front end, and Node.js + Express on the server. It can use Supabase/PostgreSQL, Supabase Storage, Resend or Gmail, and the Claude API.
+
+## What's included
+
+| Visitors | Admin dashboard (`/admin`) |
+|---|---|
+| Home page with a full-screen hero, a tour search bar, featured tours, a photo gallery with lightbox, reviews and team | Secure login (JWT) for both admin accounts |
+| Tours page with filters, plus a detail view with itinerary, includes and gallery tabs | Bookings table with **Pending / Confirm / Cancel** buttons, search and CSV export |
+| Booking form (pop-up) with a live price estimate | Create, edit and delete tours, with photo upload |
+| Daily blog (magazine layout) with comments on each post | Write daily blog posts and upload many photos from a computer or phone |
+| Star-rated reviews, held as *Pending* until approved | Comments & reviews moderation: **Approve & Publish** or **Delete** |
+| Contact page: general enquiry or custom trip request | Messages inbox with email and WhatsApp reply buttons |
+| Floating WhatsApp button for both numbers | Change password |
+| **Freeport AI** chat on every page, with "Email this chat to our team" | |
+
+### Automatic emails
+| When | Client receives | Admins receive (both emails) |
+|---|---|---|
+| A tour is booked | Booking summary + reference | New-booking alert with client details |
+| Admin clicks **Confirm** | Official trip confirmation | — |
+| Admin clicks **Cancel** | Cancellation notice | — |
+| Comment, review, contact message or AI chat | "Thank you, we received your…" | The full message. Press **Reply** in your email app to answer the client directly |
+
+## Folder structure
+```
+freeport-safaris/
+├── public/                 # Website (HTML pages at the root for clean URLs)
+│   ├── index.html  tours.html  blog.html  post.html  contact.html  admin-login.html  404.html
+│   ├── admin/index.html    # Admin dashboard
+│   ├── css/                # style.css, admin.css
+│   ├── js/                 # site.js (shared + Freeport AI), page scripts, admin.js
+│   ├── img/                # logo.webp, scenes/*.svg (illustrations used until real photos are uploaded)
+│   └── uploads/            # Uploaded photos when Supabase Storage is not set up
+├── server/
+│   ├── index.js  app.js  config.js  validate.js
+│   ├── routes/             # public.js (site API), admin.js (protected API)
+│   ├── services/           # mailer.js, emails.js, storage.js, assistant.js (Freeport AI)
+│   ├── db/                 # jsonStore.js (no setup), pgStore.js (Supabase/PostgreSQL), seed.js
+│   └── middleware/auth.js
+├── database/schema.sql     # PostgreSQL / Supabase tables
+├── tests/api.test.js
+└── .env.example
+```
+
+## Run it on your computer
+1. Install [Node.js 18 or newer](https://nodejs.org) and [VS Code](https://code.visualstudio.com).
+2. Open a terminal in the `freeport-safaris` folder:
+   ```bash
+   npm install
+   ```
+   ```bash
+   cp .env.example .env
+   ```
+3. Open `.env` and set at least `JWT_SECRET` and `ADMIN_PASSWORD`.
+4. Start the site:
+   ```bash
+   npm start
+   ```
+5. Open http://localhost:3000. The admin dashboard is at http://localhost:3000/admin. Log in with `brianlezen@gmail.com` or `ssegawajesse@gmail.com` and the `ADMIN_PASSWORD` you chose.
+
+With nothing else configured, data is saved to `server/data/db.json`, photos go to `public/uploads/`, emails are printed in the terminal, and Freeport AI gives simple built-in answers. The site already has 8 tours and 3 blog posts to start from. Edit or delete them in the dashboard.
+
+## Turn on the real services
+### 1. Emails (pick one)
+- **Gmail (simplest):** turn on 2-Step Verification for the Gmail account, then create an **App Password** (Google Account → Security → App passwords). In `.env` set:
+  `SMTP_USER=brianlezen@gmail.com`, `SMTP_PASS=<the 16-letter app password>`, `MAIL_FROM="Freeport Safaris <brianlezen@gmail.com>"`.
+- **Resend:** create an account at resend.com, verify your domain, and set `RESEND_API_KEY` and `MAIL_FROM` (an address on that domain).
+
+`ADMIN_EMAILS` controls who receives alerts. It defaults to both brianlezen@gmail.com and ssegawajesse@gmail.com.
+
+### 2. Database and photos: Supabase (recommended for the live site)
+1. Create a free project at supabase.com.
+2. Open **SQL Editor**, paste the contents of `database/schema.sql`, and run it.
+3. **Project Settings → Database → Connection string (URI)** → put it in `DATABASE_URL`.
+4. **Storage → New bucket** named `freeport-media`, set to **Public**.
+5. **Project Settings → API** → copy the Project URL into `SUPABASE_URL` and the `service_role` key into `SUPABASE_SERVICE_ROLE_KEY`. Keep this key secret. It only goes in the server's `.env`.
+
+On first start the server adds the sample tours, sample posts and both admin accounts.
+
+### 3. Freeport AI (Claude)
+Create an API key at https://platform.claude.com and set `ANTHROPIC_API_KEY`. Freeport AI then answers any travel question using your live tour list, prices and contacts. If a visitor wants a person, they press **Email this chat to our team** and the chat arrives at both admin emails. Without a key, Freeport AI still answers common questions (prices, booking, contacts).
+
+## Put it online
+Any Node.js host works. **Render.com** is an easy option:
+1. Push this folder to GitHub.
+2. On Render: **New → Web Service** → pick the repo. Set **Root directory** to `freeport-safaris`, **Build command** to `npm install`, and **Start command** to `npm start`.
+3. Add the variables from your `.env` under **Environment**. Also set `NODE_ENV=production` and `SITE_URL=https://your-domain`.
+4. Use Supabase for the database and photos (step 2 above), because free hosting disks are wiped on every redeploy.
+
+Railway, Fly.io or a VPS (with `pm2`) work the same way.
+
+## Tests
+```bash
+npm test
+```
+The tests cover tours, bookings, admin login, booking status changes, comment and review moderation, spam protection, the contact inbox, tour and post editing, the Freeport AI fallback, and page routing.
+
+## Security notes
+- Admin API routes require a signed login token. Logins and public forms are rate-limited.
+- Comments and reviews are never shown until approved. Visitor emails are never exposed publicly.
+- A hidden "honeypot" field quietly drops spam bots.
+- All user text is escaped before display. Uploads accept images only, 10 MB each.
