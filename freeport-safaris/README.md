@@ -87,6 +87,13 @@ freeport-safaris/
 
 With nothing else configured, data is saved to `server/data/db.json`, photos go to `public/uploads/`, emails are printed in the terminal, and Freeport AI gives simple built-in answers. The site already has 8 tours and 3 blog posts to start from. Edit or delete them in the dashboard.
 
+### Forgot the admin password?
+`ADMIN_PASSWORD` in `.env` is only used the first time the accounts are created. To reset the password later without losing any data, put the new password in `.env` and run this (on Windows PowerShell use `npm.cmd`):
+```bash
+npm run reset-password
+```
+To reset only one account to a password you choose: `npm run reset-password -- ssegawajesse@gmail.com NewPassword123`.
+
 ## Turn on the real services
 ### 1. Emails (needed so clients receive booking confirmations)
 Until this is done, emails are only printed in the terminal window and nobody receives them.
