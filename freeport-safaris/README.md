@@ -58,6 +58,7 @@ freeport-safaris/
    ```bash
    cp .env.example .env
    ```
+   On Windows (Command Prompt) use `copy .env.example .env` instead.
 3. Open `.env` and set at least `JWT_SECRET` and `ADMIN_PASSWORD`.
 4. Start the site:
    ```bash
