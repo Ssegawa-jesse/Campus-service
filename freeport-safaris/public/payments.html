@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment Methods | Freeport Safaris East African Ltd</title>
+  <meta name="description" content="How to pay for your safari with Freeport Safaris: bank transfer, mobile money or card, deposits and permits.">
+  <meta property="og:title" content="Payment Methods | Freeport Safaris East African Ltd">
+  <meta property="og:description" content="How to pay for your safari with Freeport Safaris: bank transfer, mobile money or card, deposits and permits.">
+  <meta property="og:image" content="/img/logo.webp">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="icon" href="/img/logo.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="payments">
+  <header id="site-header" style="display:contents"></header>
+  <main>
+    <section class="page-hero" data-banner="contact" style="background-image:url('/img/scenes/mountains.svg')">
+      <div class="container">
+        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active" aria-current="page">Payment methods</li></ol></nav>
+        <h1>Payment methods</h1>
+        <p class="lead mb-0 opacity-75">Easy and secure ways to pay for your safari.</p>
+      </div>
+    </section>
+    <section class="section bg-cream">
+      <div class="container">
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="feature-box mb-4">
+              <h2 class="h4">How do I pay for my safari?</h2>
+              <ol class="lh-lg mb-0">
+                <li>Send us a <a href="/quote.html">quote request</a> or <a href="/tours.html">book a tour online</a>.</li>
+                <li>We confirm availability and send you an invoice with your booking reference.</li>
+                <li>Pay the deposit<span id="depositInline"></span> using one of the methods below to secure your trip.</li>
+                <li>Pay the balance before you travel, by the date on your invoice.</li>
+                <li>We send you a receipt and your final travel documents.</li>
+              </ol>
+            </div>
+            <div class="row g-4">
+              <div class="col-md-6"><div class="feature-box"><div class="icon"><i class="bi bi-bank"></i></div><h2 class="h5">Bank transfer</h2>
+                <div id="bankDetails" class="small"></div></div></div>
+              <div class="col-md-6"><div class="feature-box"><div class="icon"><i class="bi bi-phone"></i></div><h2 class="h5">Mobile money</h2>
+                <div id="momoDetails" class="small"></div></div></div>
+              <div class="col-md-6"><div class="feature-box"><div class="icon"><i class="bi bi-credit-card"></i></div><h2 class="h5">Credit or debit card</h2>
+                <p class="small text-muted">Visa and Mastercard accepted. Card payments may carry a small processing fee.</p><div id="cardDetails"></div></div></div>
+              <div class="col-md-6"><div class="feature-box"><div class="icon"><i class="bi bi-globe2"></i></div><h2 class="h5">International money transfer</h2>
+                <p class="small text-muted mb-0">Services such as Wise or Western Union often have lower fees than banks. Ask us for the details to use.</p></div></div>
+            </div>
+            <div class="feature-box mt-4" id="notesBox" hidden><h2 class="h5">Notes</h2><div id="paymentNotes" class="small" style="white-space:pre-wrap"></div></div>
+          </div>
+          <div class="col-lg-4">
+            <div class="feature-box mb-4"><h2 class="h5"><i class="bi bi-ticket-perforated text-terra me-1"></i>Gorilla &amp; chimp permits</h2>
+              <p class="small text-muted mb-0">Permits are bought from the park authorities as soon as you book, so their cost is usually paid in full at the time of booking.</p></div>
+            <div class="feature-box mb-4"><h2 class="h5"><i class="bi bi-cash-coin text-terra me-1"></i>Bank &amp; transfer fees</h2>
+              <p class="small text-muted mb-0">Please make sure we receive the full invoice amount: bank charges on your side are paid by the sender.</p></div>
+            <div class="alert alert-warning small"><i class="bi bi-shield-exclamation me-1"></i><strong>Stay safe:</strong> we will never change our bank details by email. Before paying, always confirm the details by phone on <a href="tel:+256784857562">+256 784 857562</a> or <a href="tel:+256741141433">+256 741 141433</a>.</div>
+            <a class="btn btn-terra w-100" href="/terms.html">Read our booking conditions</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/site.js"></script>
+  <script>
+  FS.sitePromise.then((d) => {
+    const s = d?.settings || {};
+    const e = FS.esc;
+    const ask = "<p class=\"text-muted mb-0\">Our team will send you the payment details with your invoice. <a href=\"/contact.html\">Contact us</a> if you need them now.</p>";
+    if (s.deposit_percent) document.getElementById("depositInline").textContent = ` (${s.deposit_percent}% of the total)`;
+    const rows = [["Bank", s.bank_name], ["Branch", s.bank_branch], ["Account name", s.bank_account_name], ["Account number", s.bank_account_number], ["SWIFT / BIC", s.bank_swift]].filter((r) => r[1]);
+    document.getElementById("bankDetails").innerHTML = rows.length ? `<table class="table table-sm info-table mb-0"><tbody>${rows.map(([k, v]) => `<tr><th>${k}</th><td><strong>${e(v)}</strong></td></tr>`).join("")}</tbody></table>` : ask;
+    document.getElementById("momoDetails").innerHTML = s.mobile_money ? `<p class="mb-0" style="white-space:pre-wrap">${e(s.mobile_money)}</p>` : ask;
+    document.getElementById("cardDetails").innerHTML = s.card_payment_url ? `<a class="btn btn-sm btn-terra" href="${e(s.card_payment_url)}" target="_blank" rel="noopener">Pay by card securely</a>` : "<p class=\"small text-muted mb-0\">Ask us for a secure card payment link.</p>";
+    if (s.payment_notes) { document.getElementById("paymentNotes").textContent = s.payment_notes; document.getElementById("notesBox").hidden = false; }
+  });
+</script>
+</body>
+</html>

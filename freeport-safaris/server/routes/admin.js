@@ -129,10 +129,17 @@ async function uniqueSlug(table, base, id) {
 }
 function parseItinerary(input) {
   const list = Array.isArray(input) ? input : v.lines(input, 30).map((line) => {
-    const [title, ...rest] = line.split('::');
-    return { title: title.trim(), details: rest.join('::').trim() };
+    // Title :: details :: accommodation :: meals  (the last two are optional)
+    const [title, details = '', accommodation = '', meals = ''] = line.split('::').map((x) => x.trim());
+    return { title, details, accommodation, meals };
   });
-  return list.slice(0, 30).map((d, i) => ({ day: i + 1, title: String(d.title || `Day ${i + 1}`).slice(0, 150), details: String(d.details || '').slice(0, 1500) }));
+  return list.slice(0, 30).map((d, i) => ({
+    day: i + 1,
+    title: String(d.title || `Day ${i + 1}`).slice(0, 150),
+    details: String(d.details || '').slice(0, 1500),
+    accommodation: String(d.accommodation || '').slice(0, 200),
+    meals: String(d.meals || '').slice(0, 120),
+  }));
 }
 async function tourFromBody(body, id) {
   const title = v.str(body.title, { max: 150, required: true, name: 'Title' });
@@ -155,6 +162,10 @@ async function tourFromBody(body, id) {
     gallery,
     featured: Boolean(body.featured),
     active: body.active === undefined ? true : Boolean(body.active),
+    group_size: v.str(body.group_size, { max: 60, name: 'Group size' }),
+    style: v.str(body.style, { max: 60, name: 'Safari type' }),
+    transport: v.str(body.transport, { max: 80, name: 'Transport' }),
+    badge: v.str(body.badge, { max: 40, name: 'Label' }),
     updated_at: now(),
   };
 }
@@ -168,7 +179,7 @@ router.get('/tours', async (req, res) => {
 });
 router.post('/tours', async (req, res) => {
   const data = await tourFromBody(req.body);
-  if (!isAdmin(req)) Object.assign(data, { owner_id: req.user.id, active: false, featured: false });
+  if (!isAdmin(req)) Object.assign(data, { owner_id: req.user.id, active: false, featured: false, badge: '' });
   const tour = await db.insert('tours', { id: crypto.randomUUID(), ...data, created_at: now() });
   if (!isAdmin(req)) emails.tourNeedsReview(tour, req.user);
   res.status(201).json(tour);
@@ -178,7 +189,7 @@ router.put('/tours/:id', async (req, res) => {
   if (!existing || (!isAdmin(req) && existing.owner_id !== req.user.id)) return res.status(404).json({ error: 'Tour not found' });
   const data = await tourFromBody(req.body, existing.id);
   // Operator changes go back for review before they appear on the website.
-  if (!isAdmin(req)) Object.assign(data, { active: false, featured: existing.featured });
+  if (!isAdmin(req)) Object.assign(data, { active: false, featured: existing.featured, badge: existing.badge || '' });
   const tour = await db.update('tours', existing.id, data);
   if (!isAdmin(req)) emails.tourNeedsReview(tour, req.user);
   res.json(tour);

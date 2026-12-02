@@ -154,7 +154,33 @@
               <div class="row g-3">
                 <div class="col-12"><label class="form-label" for="sCtaT">Title</label><input class="form-control" id="sCtaT" name="cta_title" maxlength="160"></div>
                 <div class="col-12"><label class="form-label" for="sCtaX">Text</label><textarea class="form-control" id="sCtaX" name="cta_text" rows="2" maxlength="400"></textarea></div>
+                <div class="col-12"><label class="form-label" for="sDeal">"Deal of the day" note <small class="text-muted">(give a tour the "Deal of the day" label to show it on the home page)</small></label><input class="form-control" id="sDeal" name="deal_note" maxlength="300"></div>
               </div>
+            </div>
+            <div class="panel mt-4">
+              <h2 class="h5">Payment details <small class="text-muted fw-normal">(shown on the Payment Methods page)</small></h2>
+              <p class="text-muted small">Leave a box empty to hide it. Visitors are told to ask you for details that are not filled in.</p>
+              <div class="row g-3">
+                <div class="col-md-4"><label class="form-label" for="pDep">Deposit (%)</label><input class="form-control" id="pDep" name="deposit_percent" inputmode="numeric" maxlength="3" placeholder="e.g. 30"></div>
+                <div class="col-md-8"><label class="form-label" for="pBank">Bank name</label><input class="form-control" id="pBank" name="bank_name" maxlength="120"></div>
+                <div class="col-md-6"><label class="form-label" for="pBranch">Branch</label><input class="form-control" id="pBranch" name="bank_branch" maxlength="120"></div>
+                <div class="col-md-6"><label class="form-label" for="pSwift">SWIFT / BIC code</label><input class="form-control" id="pSwift" name="bank_swift" maxlength="20"></div>
+                <div class="col-md-6"><label class="form-label" for="pAccName">Account name</label><input class="form-control" id="pAccName" name="bank_account_name" maxlength="160"></div>
+                <div class="col-md-6"><label class="form-label" for="pAccNo">Account number</label><input class="form-control" id="pAccNo" name="bank_account_number" maxlength="60"></div>
+                <div class="col-12"><label class="form-label" for="pMomo">Mobile money</label><textarea class="form-control" id="pMomo" name="mobile_money" rows="2" maxlength="300" placeholder="e.g. MTN MoMo: 07XX XXX XXX (Registered name)"></textarea></div>
+                <div class="col-12"><label class="form-label" for="pCard">Card payment link <small class="text-muted">(https://, optional)</small></label><input class="form-control" id="pCard" name="card_payment_url" maxlength="500" placeholder="https://"></div>
+                <div class="col-12"><label class="form-label" for="pNotes">Extra payment notes</label><textarea class="form-control" id="pNotes" name="payment_notes" rows="2" maxlength="1500"></textarea></div>
+              </div>
+            </div>
+            <div class="panel mt-4">
+              <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">FAQs</h2><button type="button" class="btn btn-sm btn-outline-green" id="addFaq"><i class="bi bi-plus-lg me-1"></i>Add question</button></div>
+              <p class="text-muted small">Shown on the FAQs page.</p>
+              <div id="faqEditor" class="d-flex flex-column gap-2"></div>
+            </div>
+            <div class="panel mt-4">
+              <h2 class="h5">Booking conditions</h2>
+              <p class="text-muted small">Shown on the Booking Conditions page. Start a line with <code>## </code> to make a heading; leave a blank line between paragraphs. <strong>Please check this text with your own policies.</strong></p>
+              <textarea class="form-control font-monospace small" id="sTerms" name="terms_text" rows="14" maxlength="30000"></textarea>
             </div>
           </div>
           <div class="col-xl-5">
@@ -167,6 +193,22 @@
                 <div class="col-6"><div class="img-pick" data-key="banner_blog" data-label="Blog pages"></div></div>
                 <div class="col-6"><div class="img-pick" data-key="banner_contact" data-label="Contact page"></div></div>
                 <div class="col-6"><div class="img-pick" data-key="banner_operators" data-label="Partner operators page"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="banner_about" data-label="About &amp; vehicles pages"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="banner_travel" data-label="Travel guide &amp; FAQ pages"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="about_image" data-label="About photo"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="vehicle_image" data-label="Safari vehicle photo"></div></div>
+              </div>
+            </div>
+            <div class="panel mb-4">
+              <h2 class="h5">Destination pictures</h2>
+              <p class="text-muted small">Shown in "Popular destinations" and on the Destinations page.</p>
+              <div class="row g-3">
+                <div class="col-6"><div class="img-pick" data-key="dest_uganda" data-label="Uganda"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="dest_rwanda" data-label="Rwanda"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="dest_kenya" data-label="Kenya"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="dest_tanzania" data-label="Tanzania"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="dest_zanzibar" data-label="Zanzibar"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="dest_burundi" data-label="Burundi"></div></div>
               </div>
             </div>
             <div class="panel">
@@ -279,13 +321,17 @@
         <div class="col-12"><label class="form-label" for="tSummary">Short summary * <small class="text-muted">(shown on cards)</small></label><input class="form-control" id="tSummary" name="summary" required maxlength="300"></div>
         <div class="col-12"><label class="form-label" for="tDesc">Full description</label><textarea class="form-control" id="tDesc" name="description" rows="4" maxlength="8000"></textarea></div>
         <div class="col-md-6"><label class="form-label" for="tHigh">Highlights <small class="text-muted">(one per line)</small></label><textarea class="form-control" id="tHigh" name="highlights" rows="4"></textarea></div>
-        <div class="col-md-6"><label class="form-label" for="tItin">Itinerary <small class="text-muted">(one day per line: <code>Title :: details</code>)</small></label><textarea class="form-control" id="tItin" name="itinerary" rows="4" placeholder="Kampala to Bwindi :: Drive south-west…"></textarea></div>
+        <div class="col-md-4"><label class="form-label" for="tStyle">Safari type</label><input class="form-control" id="tStyle" name="style" list="styleList" maxlength="60"><datalist id="styleList"><option>Luxury</option><option>Midrange</option><option>Budget</option><option>Family</option><option>Honeymoon</option><option>Birding</option></datalist></div>
+        <div class="col-md-4"><label class="form-label" for="tGroup">Group size</label><input class="form-control" id="tGroup" name="group_size" maxlength="60" placeholder="e.g. 2-7 people"></div>
+        <div class="col-md-4"><label class="form-label" for="tTransport">Transport</label><input class="form-control" id="tTransport" name="transport" maxlength="80" placeholder="e.g. Private 4x4 Land Cruiser"></div>
+        <div class="col-12"><label class="form-label" for="tItin">Itinerary <small class="text-muted">(one day per line: <code>Title :: details :: where you stay :: meals</code>; the last two are optional)</small></label><textarea class="form-control" id="tItin" name="itinerary" rows="5" placeholder="Kampala to Bwindi :: Drive south-west… :: Mid-range lodge in Bwindi :: Breakfast, lunch &amp; dinner"></textarea></div>
         <div class="col-md-6"><label class="form-label" for="tInc">Included <small class="text-muted">(one per line)</small></label><textarea class="form-control" id="tInc" name="includes" rows="3"></textarea></div>
         <div class="col-md-6"><label class="form-label" for="tExc">Not included <small class="text-muted">(one per line)</small></label><textarea class="form-control" id="tExc" name="excludes" rows="3"></textarea></div>
         <div class="col-12"><span class="form-label d-block">Photos <small class="text-muted">(first photo, or the one you star, is the cover)</small></span>
           <div class="dropzone" data-target="tour"><i class="bi bi-cloud-arrow-up fs-3 d-block"></i>Drag photos here or <u>tap to choose</u> from your computer or phone<input type="file" accept="image/*" multiple hidden></div>
           <div class="upload-preview mt-2" id="tourImages"></div></div>
-        <div class="col-12 d-flex gap-4 admin-only">
+        <div class="col-md-4 admin-only"><label class="form-label" for="tBadge">Label on the tour</label><select class="form-select" id="tBadge" name="badge"><option value="">None</option><option>Best seller</option><option>Best value</option><option>Editor choice</option><option>Deal of the day</option></select></div>
+        <div class="col-md-8 d-flex gap-4 align-items-end admin-only">
           <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="tFeat" name="featured"><label class="form-check-label" for="tFeat">Featured on home page</label></div>
           <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="tActive" name="active" checked><label class="form-check-label" for="tActive">Published</label></div>
         </div>

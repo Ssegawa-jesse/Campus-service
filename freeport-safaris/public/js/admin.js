@@ -253,7 +253,9 @@
       f.highlights.value = (t.highlights || []).join('\n');
       f.includes.value = (t.includes || []).join('\n');
       f.excludes.value = (t.excludes || []).join('\n');
-      f.itinerary.value = (t.itinerary || []).map((d) => `${d.title} :: ${d.details}`).join('\n');
+      f.itinerary.value = (t.itinerary || []).map((d) => [d.title, d.details, d.accommodation, d.meals].map((x) => x || '').join(' :: ').replace(/( :: )+$/, '')).join('\n');
+      ['group_size', 'style', 'transport'].forEach((k) => { f[k].value = t[k] || ''; });
+      f.badge.value = t.badge || '';
       f.featured.checked = !!t.featured;
       f.active.checked = t.active !== false;
     }
@@ -284,6 +286,7 @@
       duration_days: f.duration_days.value, price_usd: f.price_usd.value, summary: f.summary.value, description: f.description.value,
       highlights: f.highlights.value, itinerary: f.itinerary.value, includes: f.includes.value, excludes: f.excludes.value,
       cover_image: imgs[0] || '', gallery: imgs, featured: f.featured.checked, active: f.active.checked,
+      group_size: f.group_size.value, style: f.style.value, transport: f.transport.value, badge: f.badge.value,
     };
     const id = f.id.value;
     const r = await run(() => api(id ? `/tours/${id}` : '/tours', { method: id ? 'PUT' : 'POST', body }), isAdmin() ? 'Tour saved.' : 'Tour saved and sent to Freeport Safaris for review.');
@@ -538,11 +541,39 @@
       if (url) { singles[el.dataset.key] = url; renderPick(el); }
     });
   });
+  function faqRow(f = { q: '', a: '' }) {
+    const div = document.createElement('div');
+    div.className = 'faq-row border rounded-3 p-2 bg-white';
+    div.innerHTML = `<div class="d-flex gap-2 mb-1"><input class="form-control form-control-sm fq fw-bold" placeholder="Question" maxlength="300" aria-label="Question">
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-faq-up aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+      <button type="button" class="btn btn-sm btn-outline-danger" data-faq-del aria-label="Delete question"><i class="bi bi-trash"></i></button></div>
+      <textarea class="form-control form-control-sm fa" rows="2" placeholder="Answer" maxlength="2000" aria-label="Answer"></textarea>`;
+    div.querySelector('.fq').value = f.q;
+    div.querySelector('.fa').value = f.a;
+    return div;
+  }
+  function renderFaqs(list) {
+    const box = document.getElementById('faqEditor');
+    box.innerHTML = '';
+    list.forEach((f) => box.appendChild(faqRow(f)));
+  }
+  document.getElementById('addFaq').addEventListener('click', () => {
+    const row = faqRow();
+    document.getElementById('faqEditor').appendChild(row);
+    row.querySelector('.fq').focus();
+  });
+  document.getElementById('faqEditor').addEventListener('click', (e) => {
+    const row = e.target.closest('.faq-row');
+    if (e.target.closest('[data-faq-del]')) row.remove();
+    if (e.target.closest('[data-faq-up]') && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
+  });
+
   loaders.site = async () => {
     const s = await run(() => api('/settings/site'));
     if (!s) return;
     const f = document.getElementById('siteForm');
-    ['hero_eyebrow', 'hero_title', 'hero_subtitle', 'cta_title', 'cta_text'].forEach((k) => { f[k].value = s[k] || ''; });
+    ['hero_eyebrow', 'hero_title', 'hero_subtitle', 'cta_title', 'cta_text', 'deal_note', 'deposit_percent', 'bank_name', 'bank_branch', 'bank_swift', 'bank_account_name', 'bank_account_number', 'mobile_money', 'card_payment_url', 'payment_notes', 'terms_text'].forEach((k) => { f[k].value = s[k] || ''; });
+    renderFaqs(s.faqs || []);
     images.hero = [...(s.hero_images || [])];
     coverIdx.hero = 0;
     renderImages('hero');
@@ -552,7 +583,8 @@
     e.preventDefault();
     const f = e.target;
     const body = { hero_images: orderedImages('hero'), ...singles };
-    ['hero_eyebrow', 'hero_title', 'hero_subtitle', 'cta_title', 'cta_text'].forEach((k) => { body[k] = f[k].value; });
+    ['hero_eyebrow', 'hero_title', 'hero_subtitle', 'cta_title', 'cta_text', 'deal_note', 'deposit_percent', 'bank_name', 'bank_branch', 'bank_swift', 'bank_account_name', 'bank_account_number', 'mobile_money', 'card_payment_url', 'payment_notes', 'terms_text'].forEach((k) => { body[k] = f[k].value; });
+    body.faqs = [...document.querySelectorAll('#faqEditor .faq-row')].map((r) => ({ q: r.querySelector('.fq').value, a: r.querySelector('.fa').value }));
     const r = await run(() => api('/settings/site', { method: 'PUT', body }), 'Website updated! Refresh the website to see the changes.');
     if (r) loaders.site();
   });

@@ -7,16 +7,30 @@ const config = require('../config');
 const client = config.ai.apiKey ? new (Anthropic.default || Anthropic)({ apiKey: config.ai.apiKey }) : null;
 const c = config.company;
 
-function systemPrompt(tours) {
+function systemPrompt(tours, site = {}) {
   const tourLines = tours.map((t) =>
-    `- ${t.title} | ${t.country}, ${t.destination} | ${t.duration_days} day(s) | from USD ${t.price_usd} per person | ${config.siteUrl}/tours.html?tour=${t.slug}\n  ${t.summary}`).join('\n');
+    `- ${t.title} | ${t.country}, ${t.destination} | ${t.duration_days} day(s) | from USD ${t.price_usd} per person${t.style ? ` | ${t.style}` : ''}${t.badge ? ` | ${t.badge}` : ''} | ${config.siteUrl}/tours.html?tour=${t.slug}\n  ${t.summary}`).join('\n');
+  const faqs = (site.faqs || []).map((f) => `Q: ${f.q}\nA: ${f.a}`).join('\n');
+  const pay = [
+    site.deposit_percent && `Deposit to confirm a booking: ${site.deposit_percent}% of the total.`,
+    site.bank_name && `Bank transfer to ${site.bank_name}${site.bank_account_name ? `, account name ${site.bank_account_name}` : ''} (full details on the Payment Methods page).`,
+    site.mobile_money && `Mobile money: ${site.mobile_money}`,
+    'Card payments are possible; ask the team for a link.',
+  ].filter(Boolean).join('\n');
   return `You are Freeport AI, the friendly travel assistant on the website of ${c.name}, a tour operator based in ${c.location} running safaris across Uganda, Kenya, Tanzania and Rwanda.
 
 Company facts:
 - CEO: ${c.ceo}. Manager: ${c.manager}.
 - Phone and WhatsApp: ${c.phones.join(' and ')} (WhatsApp links: ${c.whatsapp.map((n) => `https://wa.me/${n}`).join(' , ')}).
 - Email: ${c.emails.join(' and ')}.
-- Visitors can book online with the "Book Now" button on any tour (${config.siteUrl}/tours.html), send a custom trip request on ${config.siteUrl}/contact.html, or press "Email this chat to our team" below this chat so the team receives the conversation by email.
+- Visitors can book online with the "Book Now" button on any tour (${config.siteUrl}/tours.html), request a free tailor-made quote at ${config.siteUrl}/quote.html, compare trips at ${config.siteUrl}/compare.html, or press "Email this chat to our team" below this chat so the team receives the conversation by email.
+- Useful pages: destinations ${config.siteUrl}/destinations.html, travel guide with visa help and packing list ${config.siteUrl}/travel-guide.html, FAQs ${config.siteUrl}/faq.html, payment methods ${config.siteUrl}/payments.html, booking conditions ${config.siteUrl}/terms.html, safari vehicles ${config.siteUrl}/vehicles.html.
+
+Payments:
+${pay}
+
+Company FAQs (use these answers when relevant):
+${faqs || '(none)'}
 
 Current tour packages (prices are "from" per person and are confirmed by the team when booking):
 ${tourLines || '- (No tours are published right now.)'}
@@ -47,7 +61,7 @@ function fallbackAnswer(text, tours) {
   return `I'm Freeport AI. I can help you choose a safari, compare prices and plan your trip. Try asking about gorilla trekking, Murchison Falls, Kenya or Tanzania. ${contact}`;
 }
 
-async function askAssistant(messages, tours) {
+async function askAssistant(messages, tours, site) {
   const last = messages[messages.length - 1]?.content || '';
   if (!client) return { reply: fallbackAnswer(last, tours), source: 'fallback' };
 
@@ -58,7 +72,7 @@ async function askAssistant(messages, tours) {
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       output_config: { effort: 'low' },
-      system: systemPrompt(tours),
+      system: systemPrompt(tours, site),
       messages,
     });
     if (response.stop_reason === 'refusal') {

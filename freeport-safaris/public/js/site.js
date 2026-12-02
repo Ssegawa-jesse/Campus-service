@@ -63,56 +63,130 @@
 
   const stars = (n) => '★'.repeat(n) + '☆'.repeat(5 - n);
 
+  /* ---------- compare trips (saved in this browser only) ---------- */
+  const COMPARE_KEY = 'fs-compare';
+  const getCompare = () => { try { return JSON.parse(localStorage.getItem(COMPARE_KEY) || '[]'); } catch { return []; } };
+  const setCompare = (ids) => { try { localStorage.setItem(COMPARE_KEY, JSON.stringify(ids.slice(0, 4))); } catch { /* storage unavailable */ } updateCompareBar(); };
+  function updateCompareBar() {
+    const ids = getCompare();
+    document.querySelectorAll('[data-compare]').forEach((b) => {
+      const on = ids.includes(b.dataset.compare);
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on);
+      b.title = on ? 'Remove from compare' : 'Add to compare';
+    });
+    let bar = document.getElementById('compareBar');
+    if (!bar) {
+      bar = document.createElement('a');
+      bar.id = 'compareBar';
+      bar.href = '/compare.html';
+      bar.className = 'compare-bar btn btn-green shadow';
+      document.body.appendChild(bar);
+    }
+    bar.innerHTML = `<i class="bi bi-layout-three-columns me-1"></i>Compare trips (${ids.length})`;
+    bar.classList.toggle('d-none', !ids.length || document.body.dataset.page === 'compare');
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-compare]');
+    if (!b) return;
+    e.preventDefault();
+    const ids = getCompare();
+    const id = b.dataset.compare;
+    if (ids.includes(id)) setCompare(ids.filter((x) => x !== id));
+    else if (ids.length >= 4) toast('You can compare up to 4 trips. Remove one first.', 'error');
+    else { setCompare([...ids, id]); toast('Added to compare. Use the "Compare trips" button to see them side by side.'); }
+  });
+
+  const badgeClass = (b) => ({ 'best seller': 'bg-danger', 'best value': 'bg-success', 'editor choice': 'bg-primary', 'deal of the day': 'bg-warning text-dark' }[String(b).toLowerCase()] || 'bg-dark');
+
   function tourCard(t) {
+    const url = `/tours.html?tour=${encodeURIComponent(t.slug)}`;
     return `<div class="col-md-6 col-lg-4"><article class="card tour-card">
-      <a class="card-img-wrap d-block" href="/tours.html?tour=${encodeURIComponent(t.slug)}">
+      <a class="card-img-wrap d-block" href="${url}">
         <img src="${esc(t.cover_image)}" alt="${esc(t.title)}" loading="lazy">
-        <span class="badge badge-cat rounded-pill">${esc(t.category)}</span>
+        <span class="badge badge-cat rounded-pill">${esc(t.country)}</span>
         <span class="badge badge-days rounded-pill"><i class="bi bi-clock me-1"></i>${t.duration_days} ${t.duration_days === 1 ? 'Day' : 'Days'}</span>
+        ${t.badge ? `<span class="tour-ribbon badge ${badgeClass(t.badge)}">${esc(t.badge)}</span>` : ''}
       </a>
       <div class="card-body d-flex flex-column p-4">
-        <div class="meta mb-1"><i class="bi bi-geo-alt-fill text-terra me-1"></i>${esc(t.destination)}, ${esc(t.country)}</div>
-        <h3 class="card-title h5"><a class="text-reset text-decoration-none" href="/tours.html?tour=${encodeURIComponent(t.slug)}">${esc(t.title)}</a></h3>
+        <div class="meta mb-1 d-flex flex-wrap gap-x-3 column-gap-3"><span><i class="bi bi-geo-alt-fill text-terra me-1"></i>${esc(t.destination)}</span>${t.group_size ? `<span><i class="bi bi-people-fill text-terra me-1"></i>${esc(t.group_size)}</span>` : ''}</div>
+        <h3 class="card-title h5"><a class="text-reset text-decoration-none" href="${url}">${esc(t.title)}</a></h3>
         <p class="text-muted small flex-grow-1">${esc(t.summary)}</p>
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+        <div class="small mb-2">${t.style ? `<span class="badge rounded-pill text-bg-light border me-1">${esc(t.style)}</span>` : ''}<span class="badge rounded-pill text-bg-light border">${esc(t.category)}</span></div>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-1">
           <div class="price text-nowrap">${money(t.price_usd)} <small>/ person</small></div>
           <div class="d-flex gap-2">
-            <a href="/tours.html?tour=${encodeURIComponent(t.slug)}" class="btn btn-sm btn-outline-green text-nowrap">Details</a>
+            <button class="btn btn-sm btn-outline-secondary compare-btn" data-compare="${esc(t.id)}" aria-pressed="false" title="Add to compare" aria-label="Add ${esc(t.title)} to compare"><i class="bi bi-layout-three-columns"></i></button>
+            <a href="${url}" class="btn btn-sm btn-outline-green text-nowrap">Details</a>
             <button class="btn btn-sm btn-terra text-nowrap" data-book="${esc(t.id)}">Book Now</button>
           </div>
         </div>
       </div></article></div>`;
   }
 
+  // Team cards used on the home and about pages.
+  const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+  const waNum = (p) => String(p || '').replace(/[^\d]/g, '').replace(/^0/, '256');
+  function teamCard(m) {
+    return `<div class="col-md-6 col-lg-4"><div class="team-card">
+      <div class="avatar">${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}">` : esc(initials(m.name))}</div>
+      <h3 class="h5 mb-1">${esc(m.name)}</h3>${m.title ? `<div class="role mb-3">${esc(m.title)}</div>` : ''}
+      ${m.bio ? `<p class="small text-muted">${esc(m.bio)}</p>` : ''}
+      <a href="mailto:${esc(m.email)}" class="d-block small"><i class="bi bi-envelope me-1"></i>${esc(m.email)}</a>
+      ${m.phone ? `<a href="https://wa.me/${waNum(m.phone)}" target="_blank" rel="noopener" class="d-block small"><i class="bi bi-whatsapp me-1"></i>${esc(m.phone)}</a>` : ''}
+    </div></div>`;
+  }
+
   /* ---------- header & footer ---------- */
+  const COUNTRIES = ['Uganda', 'Rwanda', 'Kenya', 'Tanzania', 'Zanzibar', 'Burundi'];
+  const STYLES = ['Luxury', 'Midrange', 'Budget', 'Family', 'Honeymoon', 'Birding'];
+
   function renderHeader() {
     const el = document.getElementById('site-header');
     if (!el) return;
     const page = document.body.dataset.page;
     const link = (href, label, key) => `<li class="nav-item"><a class="nav-link ${page === key ? 'active' : ''}" href="${href}" ${page === key ? 'aria-current="page"' : ''}>${label}</a></li>`;
+    const drop = (label, key, items) => `<li class="nav-item dropdown">
+      <a class="nav-link dropdown-toggle ${[].concat(key).includes(page) ? 'active' : ''}" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">${label}</a>
+      <ul class="dropdown-menu shadow border-0">${items.map((i) => {
+        if (i === '-') return '<li><hr class="dropdown-divider"></li>';
+        if (typeof i === 'string') return `<li><h6 class="dropdown-header">${i.slice(1)}</h6></li>`;
+        return `<li><a class="dropdown-item" href="${i[0]}">${i[1]}</a></li>`;
+      }).join('')}</ul></li>`;
     el.innerHTML = `
-      <div class="topbar py-2 d-none d-md-block"><div class="container d-flex justify-content-between">
+      <div class="topbar py-2 d-none d-md-block"><div class="container d-flex justify-content-between align-items-center">
         <div class="d-flex gap-4">
           <a href="tel:${COMPANY.phones[0].tel}"><i class="bi bi-telephone-fill me-1"></i>${COMPANY.phones[0].label}</a>
-          <a href="tel:${COMPANY.phones[1].tel}"><i class="bi bi-telephone-fill me-1"></i>${COMPANY.phones[1].label}</a>
+          <a href="tel:${COMPANY.phones[1].tel}" class="d-none d-lg-inline"><i class="bi bi-telephone-fill me-1"></i>${COMPANY.phones[1].label}</a>
           <a href="mailto:${COMPANY.emails[0]}"><i class="bi bi-envelope-fill me-1"></i>${COMPANY.emails[0]}</a>
         </div>
-        <div><i class="bi bi-geo-alt-fill me-1"></i>${COMPANY.location} &middot; Safaris in Uganda, Kenya, Tanzania &amp; Rwanda</div>
+        <div class="d-flex gap-3 align-items-center">
+          <form class="top-search" action="/tours.html" role="search"><label for="topQ" class="visually-hidden">Search tours</label><input id="topQ" name="q" placeholder="Search safaris…"><button aria-label="Search"><i class="bi bi-search"></i></button></form>
+          <a href="/payments.html"><i class="bi bi-credit-card me-1"></i>Make a payment</a>
+        </div>
       </div></div>
-      <nav class="navbar navbar-expand-lg site-nav sticky-top py-2"><div class="container">
+      <nav class="navbar navbar-expand-xl site-nav sticky-top py-2"><div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="/">
           <img class="site-logo" src="/img/logo.webp" alt="Freeport Safaris logo" width="58" height="58">
           <span class="brand-text"><strong>Freeport Safaris</strong><small>East African Ltd</small></span>
         </a>
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
         <div class="collapse navbar-collapse" id="mainNav">
-          <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
-            ${link('/', 'Home', 'home')}${link('/tours.html', 'Tours &amp; Packages', 'tours')}${link('/blog.html', 'Travel Blog', 'blog')}${link('/#reviews', 'Reviews', 'reviews')}${link('/contact.html', 'Contact', 'contact')}
-            <li class="nav-item ms-lg-2 mt-2 mt-lg-0"><button class="btn btn-terra" data-book=""><i class="bi bi-calendar-check me-1"></i>Book a Safari</button></li>
+          <ul class="navbar-nav ms-auto align-items-xl-center gap-xl-1">
+            ${link('/', 'Home', 'home')}
+            ${drop('About Us', ['about', 'vehicles', 'gallery', 'operators'], [['/about.html', 'Who we are'], ['/about.html#team', 'Our team'], ['/vehicles.html', 'Safari vehicles'], ['/gallery.html', 'Safari gallery'], ['/#reviews', 'Client reviews'], '-', ['/operators.html', 'Become a partner operator']])}
+            ${drop('Safaris &amp; Tours', ['tours', 'compare'], [['/tours.html', 'All safaris &amp; tours'], '#By country', ...COUNTRIES.map((c) => [`/tours.html?country=${c}`, `${c} safaris`]), '#By type', ...STYLES.map((t) => [`/tours.html?style=${t}`, `${t} safaris`]), '-', ['/compare.html', '<i class="bi bi-layout-three-columns me-1"></i>Compare trips']])}
+            ${link('/destinations.html', 'Destinations', 'destinations')}
+            ${drop('Travel Advice', ['travel', 'faq'], [['/travel-guide.html', 'Travel guide'], ['/travel-guide.html#visa', 'Visa &amp; entry help'], ['/travel-guide.html#packing', 'Safari packing list'], ['/travel-guide.html#facts', 'East Africa travel facts'], ['/faq.html', 'FAQs']])}
+            ${link('/blog.html', 'Blog', 'blog')}
+            ${drop('Contact', ['contact', 'quote', 'payments', 'terms'], [['/contact.html', 'Contact us'], ['/quote.html', 'Request a quote'], ['/payments.html', 'Payment methods'], ['/terms.html', 'Booking conditions']])}
+            <li class="nav-item ms-xl-2 mt-2 mt-xl-0 d-flex gap-2">
+              <a class="btn btn-terra text-nowrap" href="/quote.html"><i class="bi bi-chat-square-text me-1"></i>Request a Quote</a>
+              <button class="btn btn-outline-green d-xl-none d-xxl-inline-block" data-book=""><i class="bi bi-calendar-check me-1"></i>Book</button>
+            </li>
           </ul>
         </div>
       </div></nav>`;
-    // Pages that live under the sticky nav need the topbar out of the sticky flow.
     el.style.display = 'contents';
   }
 
@@ -121,8 +195,12 @@
     if (!el) return;
     el.className = 'site-footer pt-5';
     el.innerHTML = `<div class="container">
+      <div class="trust-row row g-3 pb-4 mb-4">
+        ${[['bi-shield-check', 'Book with confidence', 'Local Ugandan company, clear prices'], ['bi-truck-front', 'Private 4x4 vehicles', 'Pop-up roofs and window seats'], ['bi-credit-card', 'Easy payments', 'Bank, mobile money or card'], ['bi-headset', '24/7 support', 'Call, WhatsApp or email us']]
+          .map(([i, t, d]) => `<div class="col-6 col-lg-3 d-flex gap-3 align-items-center"><i class="bi ${i} fs-2 text-warning"></i><div><strong class="text-white d-block">${t}</strong><small>${d}</small></div></div>`).join('')}
+      </div>
       <div class="row g-4 pb-4">
-        <div class="col-lg-4">
+        <div class="col-lg-3">
           <img src="/img/logo.webp" alt="Freeport Safaris logo" class="footer-logo site-logo mb-3" width="84" height="84">
           <h5>${COMPANY.name}</h5>
           <p class="small">Tailor-made gorilla treks, wildlife safaris and cultural adventures across East Africa, planned by a local team who love what they do.</p>
@@ -131,22 +209,26 @@
             <a href="mailto:${COMPANY.emails[0]}" aria-label="Email us"><i class="bi bi-envelope"></i></a>
           </div>
         </div>
-        <div class="col-6 col-lg-2">
-          <h5 class="h6">Explore</h5>
+        <div class="col-6 col-md-4 col-lg-2">
+          <h5 class="h6">General</h5>
           <ul class="list-unstyled small lh-lg">
-            <li><a href="/tours.html">Tours &amp; Packages</a></li><li><a href="/blog.html">Daily Travel Blog</a></li>
-            <li><a href="/#gallery">Photo Gallery</a></li><li><a href="/#reviews">Client Reviews</a></li><li><a href="/contact.html">Custom Trip Request</a></li>
-            <li><a href="/operators.html">Become a Partner Operator</a></li>
+            <li><a href="/about.html">About us</a></li><li><a href="/#reviews">Our reviews</a></li><li><a href="/tours.html?badge=Deal%20of%20the%20day">Best deals</a></li>
+            <li><a href="/terms.html">Booking conditions</a></li><li><a href="/travel-guide.html#visa">Visa application help</a></li>
+            <li><a href="/travel-guide.html#packing">Safari packing list</a></li><li><a href="/about.html#why">Why travel with us</a></li><li><a href="/faq.html">FAQs</a></li>
           </ul>
         </div>
-        <div class="col-6 col-lg-2">
+        <div class="col-6 col-md-4 col-lg-2">
+          <h5 class="h6">Safaris by type</h5>
+          <ul class="list-unstyled small lh-lg">${STYLES.map((t) => `<li><a href="/tours.html?style=${t}">${t} safaris</a></li>`).join('')}
+            <li><a href="/compare.html">Compare trips</a></li></ul>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
           <h5 class="h6">Destinations</h5>
-          <ul class="list-unstyled small lh-lg">
-            <li><a href="/tours.html?country=Uganda">Uganda</a></li><li><a href="/tours.html?country=Kenya">Kenya</a></li>
-            <li><a href="/tours.html?country=Tanzania">Tanzania</a></li><li><a href="/tours.html?category=Primates">Gorilla &amp; Chimp Treks</a></li>
-          </ul>
+          <ul class="list-unstyled small lh-lg">${COUNTRIES.map((c) => `<li><a href="/destinations.html#${c.toLowerCase()}">${c}</a></li>`).join('')}</ul>
+          <h5 class="h6 mt-3">Partners</h5>
+          <ul class="list-unstyled small lh-lg"><li><a href="/operators.html">Become our partner</a></li></ul>
         </div>
-        <div class="col-lg-4">
+        <div class="col-md-8 col-lg-3">
           <h5 class="h6">Talk to us</h5>
           <ul class="list-unstyled small lh-lg">
             <li><i class="bi bi-person-badge me-2 text-warning"></i>CEO: ${COMPANY.ceo}</li>
@@ -155,11 +237,14 @@
             ${COMPANY.emails.map((e) => `<li><i class="bi bi-envelope me-2 text-warning"></i><a href="mailto:${e}">${e}</a></li>`).join('')}
             <li><i class="bi bi-geo-alt me-2 text-warning"></i>${COMPANY.location}</li>
           </ul>
+          <h5 class="h6 mt-3">Make payments</h5>
+          <p class="small mb-1">Bank transfer, mobile money or card.</p>
+          <a href="/payments.html" class="btn btn-sm btn-terra">How to pay</a>
         </div>
       </div>
       <div class="bottom py-3 d-flex flex-column flex-md-row justify-content-between gap-2">
         <span>&copy; ${new Date().getFullYear()} ${COMPANY.name}. All rights reserved.</span>
-        <span><a href="/operators.html">Partner operators</a> &middot; <a href="/admin/login">Staff &amp; operator login</a></span>
+        <span><a href="/terms.html">Booking conditions</a> &middot; <a href="/operators.html">Partner operators</a> &middot; <a href="/admin/login">Staff &amp; operator login</a></span>
       </div></div>`;
   }
 
@@ -419,6 +504,7 @@
       if (url && !el.dataset.locked) el.style.backgroundImage = `url('${String(url).replace(/'/g, '%27')}')`;
     });
     document.querySelectorAll('[data-site-text]').forEach((el) => { const t = s[el.dataset.siteText]; if (t) el.textContent = t; });
+    document.querySelectorAll('[data-site-img]').forEach((el) => { const u = s[el.dataset.siteImg]; if (u) el.src = u; });
   }
 
   /* ---------- boot ---------- */
@@ -427,7 +513,8 @@
     renderFooter();
     renderFloating();
     applySite();
+    updateCompareBar();
   });
 
-  window.FS = { sitePromise, COMPANY, esc, money, fmtDate, qs, api, toast, submitForm, stars, tourCard, openBooking, getTours, today };
+  window.FS = { sitePromise, COUNTRIES, STYLES, getCompare, setCompare, updateCompareBar, badgeClass, teamCard, initials, waNum, COMPANY, esc, money, fmtDate, qs, api, toast, submitForm, stars, tourCard, openBooking, getTours, today };
 })();

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Safari Gallery | Freeport Safaris East African Ltd</title>
+  <meta name="description" content="Photos from Freeport Safaris tours and our daily travel blog: gorillas, wildlife, landscapes and culture.">
+  <meta property="og:title" content="Safari Gallery | Freeport Safaris East African Ltd">
+  <meta property="og:description" content="Photos from Freeport Safaris tours and our daily travel blog: gorillas, wildlife, landscapes and culture.">
+  <meta property="og:image" content="/img/logo.webp">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="icon" href="/img/logo.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="gallery">
+  <header id="site-header" style="display:contents"></header>
+  <main>
+    <section class="page-hero" data-banner="blog" style="background-image:url('/img/scenes/nile.svg')">
+      <div class="container">
+        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active" aria-current="page">Gallery</li></ol></nav>
+        <h1>Safari gallery</h1>
+        <p class="lead mb-0 opacity-75">Moments from our tours and daily travel blog.</p>
+      </div>
+    </section>
+    <section class="section bg-cream">
+      <div class="container">
+        <div class="gallery-grid" id="galleryGrid"></div>
+        <p class="text-center text-muted mt-4 small">New photos are added from our blog and tours every week. <a href="/blog.html">Read the stories behind them</a>.</p>
+      </div>
+    </section>
+  </main>
+  <div class="modal fade" id="lightbox" tabindex="-1" aria-label="Photo preview" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered"><div class="modal-content bg-dark">
+    <div class="modal-header border-0 py-2"><span class="text-white small" id="lightboxCaption"></span><button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body p-0 position-relative"><img class="lightbox-img" id="lightboxImg" alt="">
+      <button class="btn btn-light position-absolute top-50 start-0 translate-middle-y ms-2 rounded-circle" id="lbPrev" aria-label="Previous photo"><i class="bi bi-chevron-left"></i></button>
+      <button class="btn btn-light position-absolute top-50 end-0 translate-middle-y me-2 rounded-circle" id="lbNext" aria-label="Next photo"><i class="bi bi-chevron-right"></i></button></div>
+    <div class="modal-footer border-0 py-2"><a class="btn btn-sm btn-terra" id="lightboxLink" href="#">View story</a></div>
+  </div></div></div>
+  <footer id="site-footer"></footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/site.js"></script>
+  <script src="/js/gallery.js"></script>
+</body>
+</html>

@@ -24,6 +24,10 @@ create table if not exists tours (
   featured boolean not null default false,
   active boolean not null default true,
   owner_id uuid,
+  group_size text,
+  style text,
+  transport text,
+  badge text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -130,6 +134,10 @@ create table if not exists settings (
 
 -- Upgrading a database created with the first version? These lines add the new columns.
 alter table tours add column if not exists owner_id uuid;
+alter table tours add column if not exists group_size text;
+alter table tours add column if not exists style text;
+alter table tours add column if not exists transport text;
+alter table tours add column if not exists badge text;
 alter table messages add column if not exists replies jsonb not null default '[]';
 alter table admins add column if not exists status text not null default 'approved';
 alter table admins add column if not exists title text;

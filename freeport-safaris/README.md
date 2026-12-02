@@ -23,6 +23,13 @@ Built with HTML5, CSS3, Bootstrap 5 and plain JavaScript (Fetch API) on the fron
 | **Become a partner operator** page (`/operators.html`) | **Email settings**: connect Gmail, then press *Send test email* |
 | Team and partner operators shown with their photos | **My profile**: everyone can change their own photo, details and password |
 
+### Pages
+Home · About Us · Safari Vehicles · Gallery · Tours (filter by country, safari type, experience, length, price and deals) · Tour details (key facts, day-by-day stays and meals, photos, reviews, related tours) · Compare Trips · Destinations (Uganda, Rwanda, Kenya, Tanzania, Zanzibar, Burundi) · Travel Guide (visas, health, insurance, money, climate, packing list, trekking tips, travel facts) · FAQs · Payment Methods · Booking Conditions · Request a Quote · Blog · Contact · Become a Partner Operator.
+
+Under **Website images & text** in the dashboard you can also change the destination pictures, the about and vehicle photos, the "Deal of the day" note, **payment details** (deposit %, bank, mobile money, card link), the **FAQs** and the **booking conditions**. Payment details start empty, so fill them in before going live. Please also check the booking conditions text against your own policies.
+
+To put a tour on the home page under "Deal of the day", edit it and choose the **Deal of the day** label. The other labels are Best seller, Best value and Editor choice.
+
 ### Partner operators
 1. A tour company applies at `/operators.html`. Both admins get an email.
 2. An admin opens **Operators & staff** and presses **Approve** (or Reject). The operator is emailed.
@@ -42,7 +49,9 @@ Built with HTML5, CSS3, Bootstrap 5 and plain JavaScript (Fetch API) on the fron
 ```
 freeport-safaris/
 ├── public/                 # Website (HTML pages at the root for clean URLs)
-│   ├── index.html  tours.html  blog.html  post.html  contact.html  operators.html  admin-login.html  404.html
+│   ├── index.html  tours.html  blog.html  post.html  contact.html  operators.html  about.html  vehicles.html
+│   │   gallery.html  destinations.html  travel-guide.html  faq.html  payments.html  terms.html  quote.html
+│   │   compare.html  admin-login.html  404.html
 │   ├── admin/index.html    # Admin dashboard
 │   ├── css/                # style.css, admin.css
 │   ├── js/                 # site.js (shared + Freeport AI), page scripts, admin.js

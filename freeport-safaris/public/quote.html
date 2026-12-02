@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request a Quote | Freeport Safaris East African Ltd</title>
+  <meta name="description" content="Request a free, tailor-made safari quote from Freeport Safaris East African Ltd. We reply within 24 hours.">
+  <meta property="og:title" content="Request a Quote | Freeport Safaris East African Ltd">
+  <meta property="og:description" content="Request a free, tailor-made safari quote from Freeport Safaris East African Ltd. We reply within 24 hours.">
+  <meta property="og:image" content="/img/logo.webp">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="icon" href="/img/logo.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="quote">
+  <header id="site-header" style="display:contents"></header>
+  <main>
+    <section class="page-hero" data-banner="contact" style="background-image:url('/img/scenes/savanna.svg')">
+      <div class="container">
+        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active" aria-current="page">Request a quote</li></ol></nav>
+        <h1>Your safari starts here</h1>
+        <p class="lead mb-0 opacity-75">Tell us about your dream trip and get a free, tailor-made quote within 24 hours.</p>
+      </div>
+    </section>
+    <section class="section bg-cream">
+      <div class="container">
+        <div class="row g-4">
+          <div class="col-lg-8">
+            <div class="feature-box">
+              <form id="quoteForm" class="row g-3" novalidate>
+                <div class="hp-field" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div>
+                <h2 class="h5 col-12 mb-0">1. Your details</h2>
+                <div class="col-md-6"><label class="form-label" for="qName">Full name *</label><input class="form-control" id="qName" name="name" required maxlength="120" autocomplete="name"><div class="invalid-feedback">Please enter your name.</div></div>
+                <div class="col-md-6"><label class="form-label" for="qEmail">Email *</label><input class="form-control" type="email" id="qEmail" name="email" required maxlength="200" autocomplete="email"><div class="invalid-feedback">Please enter a valid email.</div></div>
+                <div class="col-md-6"><label class="form-label" for="qPhone">Phone / WhatsApp</label><input class="form-control" type="tel" id="qPhone" name="phone" maxlength="40" autocomplete="tel"></div>
+                <div class="col-md-6"><label class="form-label" for="qCountry">Country of residence</label><input class="form-control" id="qCountry" maxlength="60" autocomplete="country-name"></div>
+
+                <h2 class="h5 col-12 mb-0 mt-4">2. Your trip</h2>
+                <div class="col-12"><span class="form-label d-block">Destinations</span><div class="d-flex flex-wrap gap-3" id="qDest"></div></div>
+                <div class="col-12"><span class="form-label d-block">Interests</span><div class="d-flex flex-wrap gap-3" id="qInterests">
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" value="Gorilla trekking">Gorilla trekking</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" value="Chimpanzees">Chimpanzees</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" value="Big Five game drives">Big Five game drives</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" value="Birding">Birding</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" value="Hiking">Hiking</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" value="Adventure">Rafting &amp; adventure</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" value="Culture">Culture</label>
+                  <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" value="Beach">Beach</label></div></div>
+                <div class="col-md-4"><label class="form-label" for="qDate">Arrival date</label><input class="form-control" type="date" id="qDate"></div>
+                <div class="col-md-4"><label class="form-label" for="qDays">Number of days</label><input class="form-control" type="number" id="qDays" min="1" max="60" value="7"></div>
+                <div class="col-6 col-md-2"><label class="form-label" for="qAdults">Adults</label><input class="form-control" type="number" id="qAdults" min="1" max="100" value="2"></div>
+                <div class="col-6 col-md-2"><label class="form-label" for="qKids">Children</label><input class="form-control" type="number" id="qKids" min="0" max="50" value="0"></div>
+                <div class="col-md-6"><label class="form-label" for="qStyle">Accommodation level</label><select class="form-select" id="qStyle"><option>Budget</option><option selected>Midrange</option><option>Luxury</option><option>Mix / not sure</option></select></div>
+                <div class="col-md-6"><label class="form-label" for="qBudget">Budget per person (USD)</label><select class="form-select" id="qBudget"><option>Under 1,000</option><option>1,000 - 2,500</option><option selected>2,500 - 5,000</option><option>5,000 - 10,000</option><option>Over 10,000</option><option>Not sure yet</option></select></div>
+                <div class="col-md-6"><label class="form-label" for="qOccasion">Special occasion</label><select class="form-select" id="qOccasion"><option>None</option><option>Honeymoon</option><option>Anniversary</option><option>Birthday</option><option>Family holiday</option><option>Group / school trip</option></select></div>
+                <div class="col-md-6"><label class="form-label" for="qHeard">How did you hear about us?</label><select class="form-select" id="qHeard"><option>Google search</option><option>Social media</option><option>Friend or family</option><option>TripAdvisor</option><option>Travel agent</option><option>Other</option></select></div>
+                <div class="col-12"><label class="form-label" for="qMsg">Anything else we should know? *</label><textarea class="form-control" id="qMsg" name="body" rows="5" required maxlength="4000" placeholder="Places you'd love to see, dietary needs, flight times, mobility needs…"></textarea><div class="invalid-feedback">Please tell us a little about your trip.</div></div>
+                <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <small class="text-muted">Free and with no obligation. We reply within 24 hours.</small>
+                  <button class="btn btn-terra btn-lg" type="submit"><i class="bi bi-send me-1"></i>Get my free quote</button>
+                </div>
+              </form>
+              <div id="quoteOk" class="text-center py-5 d-none"><i class="bi bi-check-circle-fill text-success" style="font-size:3.5rem"></i><h2 class="h3 mt-3">Thank you!</h2><p class="text-muted">Your quote request is with our team. You'll get a confirmation email now and your tailor-made quote within 24 hours.</p><a class="btn btn-success" href="https://wa.me/256784857562" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>Chat on WhatsApp</a></div>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="feature-box mb-4"><h2 class="h5">Talk to us</h2>
+              <p class="small mb-2"><i class="bi bi-telephone text-terra me-2"></i><a href="tel:+256784857562">+256 784 857562</a></p>
+              <p class="small mb-2"><i class="bi bi-telephone text-terra me-2"></i><a href="tel:+256741141433">+256 741 141433</a></p>
+              <p class="small mb-2"><i class="bi bi-envelope text-terra me-2"></i><a href="mailto:brianlezen@gmail.com">brianlezen@gmail.com</a></p>
+              <p class="small mb-0"><i class="bi bi-envelope text-terra me-2"></i><a href="mailto:ssegawajesse@gmail.com">ssegawajesse@gmail.com</a></p></div>
+            <div class="feature-box"><h2 class="h5">What happens next?</h2><ul class="check-list small mb-0"><li>We read your request and may call or WhatsApp you with questions</li><li>You receive a detailed itinerary and price</li><li>We adjust it until it is perfect</li><li>Pay a deposit to confirm, and we book everything</li></ul></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/site.js"></script>
+  <script src="/js/quote.js"></script>
+</body>
+</html>

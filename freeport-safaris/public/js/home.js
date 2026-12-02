@@ -87,13 +87,7 @@
       bootstrap.Carousel.getInstance(el)?.dispose();
       if (slides.length > 1) new bootstrap.Carousel(el, { interval: 6000, ride: 'carousel' });
     }
-    document.getElementById('teamGrid').innerHTML = (data.team || []).map((m) => `<div class="col-md-6 col-lg-4"><div class="team-card">
-      <div class="avatar">${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}">` : esc(initials(m.name))}</div>
-      <h3 class="h5 mb-1">${esc(m.name)}</h3>${m.title ? `<div class="role mb-3">${esc(m.title)}</div>` : ''}
-      ${m.bio ? `<p class="small text-muted">${esc(m.bio)}</p>` : ''}
-      <a href="mailto:${esc(m.email)}" class="d-block small"><i class="bi bi-envelope me-1"></i>${esc(m.email)}</a>
-      ${m.phone ? `<a href="https://wa.me/${waNum(m.phone)}" target="_blank" rel="noopener" class="d-block small"><i class="bi bi-whatsapp me-1"></i>${esc(m.phone)}</a>` : ''}
-    </div></div>`).join('');
+    document.getElementById('teamGrid').innerHTML = (data.team || []).map(FS.teamCard).join('');
     document.getElementById('team').classList.toggle('d-none', !(data.team || []).length);
     const partners = data.partners || [];
     document.getElementById('partners').classList.toggle('d-none', !partners.length);
@@ -105,7 +99,32 @@
     </div></div>`).join('');
   }
 
+  // Safaris by type, popular destinations and deals.
+  const TYPE_ICONS = { Luxury: 'bi-gem', Midrange: 'bi-house-heart', Budget: 'bi-piggy-bank', Family: 'bi-people', Honeymoon: 'bi-heart', Birding: 'bi-feather' };
+  document.getElementById('typeChips').innerHTML = FS.STYLES.map((t) => `<div class="col"><a class="type-chip" href="/tours.html?style=${t}"><i class="bi ${TYPE_ICONS[t] || 'bi-compass'}"></i>${t}</a></div>`).join('');
+  async function loadDestinationsAndDeals() {
+    const [site, tours] = await Promise.all([FS.sitePromise, api('/api/tours').catch(() => [])]);
+    const s = site?.settings || {};
+    document.getElementById('destGrid').innerHTML = (window.FS_DESTINATIONS || []).map((d) => {
+      const n = tours.filter((t) => t.country === d.name).length;
+      return `<div class="col-sm-6 col-lg-4"><a class="dest-card" href="${n ? `/tours.html?country=${encodeURIComponent(d.name)}` : `/destinations.html#${d.key}`}">
+        <img src="${esc(s[`dest_${d.key}`] || '/img/scenes/savanna.svg')}" alt="${esc(d.name)}" loading="lazy">
+        <div class="dest-info"><div class="tagline">${esc(d.tagline)}</div><h3>${esc(d.name)}</h3><small>${n ? `${n} tour${n === 1 ? '' : 's'} · View tours` : 'Plan a trip'} <i class="bi bi-arrow-right"></i></small></div></a></div>`;
+    }).join('');
+    const deals = tours.filter((t) => (t.badge || '').toLowerCase() === 'deal of the day').slice(0, 2);
+    document.getElementById('deals').classList.toggle('d-none', !deals.length);
+    document.getElementById('dealGrid').innerHTML = deals.map((t) => `<div class="col-lg-6"><article class="deal-card row g-0">
+      <div class="col-sm-5"><img src="${esc(t.cover_image)}" alt="${esc(t.title)}" loading="lazy"></div>
+      <div class="col-sm-7 p-4 d-flex flex-column"><span class="badge bg-warning text-dark align-self-start mb-2">Deal of the day</span>
+        <h3 class="h5"><a class="text-reset text-decoration-none" href="/tours.html?tour=${encodeURIComponent(t.slug)}">${esc(t.title)}</a></h3>
+        <div class="price fs-4 fw-bold text-terra">${FS.money(t.price_usd)}</div>
+        <p class="small text-muted flex-grow-1">${esc(s.deal_note || '')}</p>
+        <div class="d-flex gap-2"><a class="btn btn-sm btn-outline-green" href="/tours.html?tour=${encodeURIComponent(t.slug)}">Read more</a><button class="btn btn-sm btn-terra" data-book="${esc(t.id)}">Book Now</button></div>
+      </div></article></div>`).join('');
+  }
+
   loadSiteSections();
+  loadDestinationsAndDeals();
   loadTours();
   loadGallery();
   loadReviews();

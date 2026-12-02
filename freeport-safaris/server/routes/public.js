@@ -70,8 +70,10 @@ router.post('/operators/apply', formLimiter, async (req, res) => {
 
 router.get('/tours', async (req, res) => {
   let tours = await db.all('tours', { where: { active: true }, orderBy: 'price_usd' });
-  const { country, category, q, maxPrice, duration, featured } = req.query;
+  const { country, category, q, maxPrice, duration, featured, style, badge } = req.query;
   if (country) tours = tours.filter((t) => t.country.toLowerCase() === String(country).toLowerCase());
+  if (style) tours = tours.filter((t) => (t.style || '').toLowerCase() === String(style).toLowerCase());
+  if (badge) tours = tours.filter((t) => (t.badge || '').toLowerCase() === String(badge).toLowerCase());
   if (category) tours = tours.filter((t) => t.category.toLowerCase() === String(category).toLowerCase());
   if (featured === 'true') tours = tours.filter((t) => t.featured);
   if (maxPrice) tours = tours.filter((t) => t.price_usd <= Number(maxPrice));
@@ -89,7 +91,11 @@ router.get('/tours', async (req, res) => {
 router.get('/tours/:slug', async (req, res) => {
   const tour = await db.findOne('tours', { slug: req.params.slug, active: true });
   if (!tour) return res.status(404).json({ error: 'Tour not found' });
-  res.json(publicTour(tour));
+  const reviews = (await db.all('reviews', { where: { status: 'approved', tour_id: tour.id }, orderBy: 'created_at', desc: true }))
+    .map(({ id, name, country, rating, title, body, created_at }) => ({ id, name, country, rating, title, body, created_at }));
+  const related = (await db.all('tours', { where: { active: true } }))
+    .filter((t) => t.id !== tour.id && (t.country === tour.country || t.style === tour.style)).slice(0, 3);
+  res.json({ ...publicTour(tour), reviews, related });
 });
 
 router.get('/posts', async (req, res) => {
@@ -219,7 +225,7 @@ router.post('/assistant', aiLimiter, async (req, res) => {
   while (messages.length && messages[0].role !== 'user') messages.shift();
   if (!messages.length || messages[messages.length - 1].role !== 'user') throw new v.ValidationError('Please type a question.');
   const tours = await db.all('tours', { where: { active: true }, orderBy: 'price_usd' });
-  res.json(await askAssistant(messages, tours));
+  res.json(await askAssistant(messages, tours, await settings.getSite()));
 });
 
 module.exports = router;

@@ -5,7 +5,7 @@ const tables = {
   tours: {
     columns: ['id', 'slug', 'title', 'country', 'destination', 'category', 'duration_days', 'price_usd',
       'summary', 'description', 'highlights', 'itinerary', 'includes', 'excludes', 'cover_image',
-      'gallery', 'featured', 'active', 'owner_id', 'created_at', 'updated_at'],
+      'gallery', 'featured', 'active', 'owner_id', 'group_size', 'style', 'transport', 'badge', 'created_at', 'updated_at'],
     json: ['highlights', 'itinerary', 'includes', 'excludes', 'gallery'],
   },
   posts: {

@@ -224,8 +224,60 @@ test('email settings: clear errors when not configured, secrets never returned',
   await call('PUT', '/api/admin/settings/email', { provider: 'none' }, token);
 });
 
+test('new destinations, safari types, labels and per-tour reviews', async () => {
+  const all = (await call('GET', '/api/tours')).data;
+  for (const c of ['Rwanda', 'Zanzibar', 'Burundi']) assert.ok(all.some((t) => t.country === c), c);
+  const lux = (await call('GET', '/api/tours?style=Luxury')).data;
+  assert.ok(lux.length && lux.every((t) => t.style === 'Luxury'));
+  const deals = (await call('GET', '/api/tours?badge=Deal%20of%20the%20day')).data;
+  assert.ok(deals.length >= 1);
+  const bwindi = (await call('GET', '/api/tours/bwindi-gorilla-trekking-3-days')).data;
+  assert.equal(bwindi.group_size, '1-7 people');
+  assert.ok(Array.isArray(bwindi.reviews) && Array.isArray(bwindi.related));
+  await call('POST', '/api/reviews', { name: 'Kim', email: 'kim@example.com', rating: 4, body: 'Great trek', tour_id: bwindi.id });
+  const rv = (await call('GET', '/api/admin/reviews', null, token)).data.find((r) => r.name === 'Kim');
+  await call('PATCH', `/api/admin/reviews/${rv.id}/approve`, null, token);
+  assert.equal((await call('GET', '/api/tours/bwindi-gorilla-trekking-3-days')).data.reviews.length, 1);
+
+  // itinerary with stay and meals
+  const t = await call('POST', '/api/admin/tours', { title: 'Stay Test', country: 'Uganda', destination: 'X', category: 'Wildlife', duration_days: 1, price_usd: 1, summary: 'S', itinerary: 'Arrive :: Drive :: Lodge A :: Dinner', style: 'Budget', badge: 'Best value', group_size: '2-4', transport: 'Van' }, token);
+  assert.deepEqual(t.data.itinerary[0], { day: 1, title: 'Arrive', details: 'Drive', accommodation: 'Lodge A', meals: 'Dinner' });
+  assert.equal(t.data.badge, 'Best value');
+  await call('DELETE', `/api/admin/tours/${t.data.id}`, null, token);
+});
+
+test('payment details, FAQs and booking conditions are editable', async () => {
+  const s0 = (await call('GET', '/api/site')).data.settings;
+  assert.ok(s0.faqs.length >= 5);
+  assert.equal(s0.bank_account_number, '', 'no invented bank details');
+  assert.match(s0.terms_text, /## 1\./);
+  await call('PUT', '/api/admin/settings/site', {
+    deposit_percent: '30', bank_name: 'Test Bank', bank_account_number: '0123', card_payment_url: 'http://insecure.example',
+    faqs: [{ q: 'Q1?', a: 'A1' }, { q: '', a: 'dropped' }], terms_text: '## Terms\nBe kind.',
+  }, token);
+  const s1 = (await call('GET', '/api/site')).data.settings;
+  assert.equal(s1.deposit_percent, '30');
+  assert.equal(s1.bank_name, 'Test Bank');
+  assert.equal(s1.card_payment_url, '', 'only https links are accepted');
+  assert.deepEqual(s1.faqs, [{ q: 'Q1?', a: 'A1' }]);
+  assert.equal(s1.terms_text, '## Terms\nBe kind.');
+  await call('PUT', '/api/admin/settings/site', { deposit_percent: 'abc', bank_name: '' }, token);
+  const s2 = (await call('GET', '/api/site')).data.settings;
+  assert.equal(s2.deposit_percent, '');
+  assert.equal(s2.bank_name, '', 'payment details can be cleared');
+});
+
+test('the version 2 tours are added once and not re-added after deletion', async () => {
+  const { db } = require('../server/db');
+  const { seed } = require('../server/db/seed');
+  const t = await db.findOne('tours', { slug: 'discover-burundi-3-days' });
+  await db.remove('tours', t.id);
+  await seed(db);
+  assert.equal(await db.findOne('tours', { slug: 'discover-burundi-3-days' }), null);
+});
+
 test('static pages are served', async () => {
-  for (const p of ['/', '/tours.html', '/blog.html', '/post.html', '/contact.html', '/operators.html', '/admin/login', '/admin/']) {
+  for (const p of ['/', '/tours.html', '/blog.html', '/post.html', '/contact.html', '/operators.html', '/about.html', '/destinations.html', '/vehicles.html', '/gallery.html', '/travel-guide.html', '/faq.html', '/payments.html', '/terms.html', '/quote.html', '/compare.html', '/admin/login', '/admin/']) {
     const res = await fetch(base + p);
     assert.equal(res.status, 200, p);
   }
