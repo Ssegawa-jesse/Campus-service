@@ -19,11 +19,14 @@
     <nav class="nav flex-column gap-1" id="adminNav">
       <a class="nav-link" href="#overview" data-tab="overview"><i class="bi bi-speedometer2"></i>Overview</a>
       <a class="nav-link" href="#bookings" data-tab="bookings"><i class="bi bi-calendar-check"></i>Bookings <span class="badge rounded-pill bg-warning text-dark" id="bBookings"></span></a>
-      <a class="nav-link" href="#tours" data-tab="tours"><i class="bi bi-map"></i>Tour packages</a>
-      <a class="nav-link" href="#blog" data-tab="blog"><i class="bi bi-journal-richtext"></i>Daily blog</a>
-      <a class="nav-link" href="#moderation" data-tab="moderation"><i class="bi bi-chat-square-heart"></i>Comments &amp; reviews <span class="badge rounded-pill bg-warning text-dark" id="bModeration"></span></a>
-      <a class="nav-link" href="#messages" data-tab="messages"><i class="bi bi-envelope"></i>Messages <span class="badge rounded-pill bg-warning text-dark" id="bMessages"></span></a>
-      <a class="nav-link" href="#account" data-tab="account"><i class="bi bi-person-gear"></i>Account</a>
+      <a class="nav-link" href="#tours" data-tab="tours"><i class="bi bi-map"></i><span class="label-tours">Tour packages</span> <span class="badge rounded-pill bg-warning text-dark" id="bTours"></span></a>
+      <a class="nav-link admin-only" href="#blog" data-tab="blog"><i class="bi bi-journal-richtext"></i>Daily blog</a>
+      <a class="nav-link admin-only" href="#moderation" data-tab="moderation"><i class="bi bi-chat-square-heart"></i>Comments &amp; reviews <span class="badge rounded-pill bg-warning text-dark" id="bModeration"></span></a>
+      <a class="nav-link admin-only" href="#messages" data-tab="messages"><i class="bi bi-envelope"></i>Messages <span class="badge rounded-pill bg-warning text-dark" id="bMessages"></span></a>
+      <a class="nav-link admin-only" href="#people" data-tab="people"><i class="bi bi-people"></i>Operators &amp; staff <span class="badge rounded-pill bg-warning text-dark" id="bPeople"></span></a>
+      <a class="nav-link admin-only" href="#site" data-tab="site"><i class="bi bi-images"></i>Website images &amp; text</a>
+      <a class="nav-link admin-only" href="#email" data-tab="email"><i class="bi bi-envelope-at"></i>Email settings <span class="badge rounded-pill bg-danger" id="bEmail"></span></a>
+      <a class="nav-link" href="#account" data-tab="account"><i class="bi bi-person-circle"></i>My profile</a>
       <hr class="border-light opacity-25">
       <a class="nav-link" href="/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i>View website</a>
       <a class="nav-link" href="#" id="logout"><i class="bi bi-box-arrow-left"></i>Log out</a>
@@ -41,14 +44,17 @@
 
     <!-- Overview -->
     <section data-section="overview">
+      <div id="alerts"></div>
       <div class="row g-3 mb-4" id="stats"></div>
       <div class="row g-4">
         <div class="col-lg-7"><div class="panel"><div class="d-flex justify-content-between mb-3"><h2 class="h5 mb-0">Latest bookings</h2><a href="#bookings">View all</a></div><div id="recentBookings"></div></div></div>
         <div class="col-lg-5"><div class="panel"><h2 class="h5">Quick actions</h2>
           <div class="d-grid gap-2">
-            <button class="btn btn-terra" data-action="new-post"><i class="bi bi-camera me-1"></i>Write today's blog post</button>
+            <button class="btn btn-terra admin-only" data-action="new-post"><i class="bi bi-camera me-1"></i>Write today's blog post</button>
             <button class="btn btn-green" data-action="new-tour"><i class="bi bi-plus-circle me-1"></i>Add a tour package</button>
-            <a class="btn btn-outline-green" href="#moderation"><i class="bi bi-check2-square me-1"></i>Moderate comments &amp; reviews</a>
+            <a class="btn btn-outline-green admin-only" href="#site"><i class="bi bi-images me-1"></i>Change website images &amp; text</a>
+            <a class="btn btn-outline-green admin-only" href="#moderation"><i class="bi bi-check2-square me-1"></i>Moderate comments &amp; reviews</a>
+            <a class="btn btn-outline-green" href="#account"><i class="bi bi-person-circle me-1"></i>Edit my profile &amp; photo</a>
           </div></div></div>
       </div>
     </section>
@@ -75,7 +81,7 @@
     <!-- Tours -->
     <section data-section="tours" class="d-none">
       <div class="panel">
-        <div class="d-flex justify-content-between mb-3"><p class="text-muted mb-0">Create, edit or remove tour packages. Changes appear on the website immediately.</p>
+        <div class="d-flex justify-content-between mb-3 gap-2"><p class="text-muted mb-0" id="toursHelp">Create, edit or remove tour packages. Changes appear on the website immediately.</p>
           <button class="btn btn-terra" data-action="new-tour"><i class="bi bi-plus-lg me-1"></i>New tour</button></div>
         <div class="table-responsive"><table class="table table-hover">
           <thead><tr><th></th><th>Tour</th><th>Country</th><th>Days</th><th>Price (USD)</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
@@ -113,19 +119,146 @@
       <div class="d-flex flex-column gap-3" id="msgList"></div>
     </section>
 
-    <!-- Account -->
+    <!-- Operators & staff -->
+    <section data-section="people" class="d-none">
+      <div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+        <div class="btn-group" role="group" aria-label="Filter accounts" id="peopleFilter">
+          <button class="btn btn-sm btn-outline-green active" data-pstatus="pending">Waiting for approval</button>
+          <button class="btn btn-sm btn-outline-green" data-pstatus="approved">Approved</button>
+          <button class="btn btn-sm btn-outline-green" data-pstatus="other">Rejected / suspended</button>
+          <button class="btn btn-sm btn-outline-green" data-pstatus="">All</button>
+        </div>
+        <button class="btn btn-terra" id="addPerson"><i class="bi bi-person-plus me-1"></i>Add an account</button>
+      </div>
+      <div class="d-flex flex-column gap-3" id="peopleList"></div>
+    </section>
+
+    <!-- Website images & text -->
+    <section data-section="site" class="d-none">
+      <form id="siteForm" novalidate>
+        <div class="row g-4">
+          <div class="col-xl-7">
+            <div class="panel mb-4">
+              <h2 class="h5">Home page banner (hero)</h2>
+              <p class="text-muted small">The big pictures that slide behind the headline on the home page. Drag in as many as you like; the starred one shows first.</p>
+              <div class="dropzone" data-target="hero"><i class="bi bi-images fs-3 d-block"></i>Drag photos here or <u>tap to choose</u><input type="file" accept="image/*" multiple hidden></div>
+              <div class="upload-preview mt-2" id="heroImages"></div>
+              <div class="row g-3 mt-2">
+                <div class="col-12"><label class="form-label" for="sEyebrow">Small text above the headline</label><input class="form-control" id="sEyebrow" name="hero_eyebrow" maxlength="160"></div>
+                <div class="col-12"><label class="form-label" for="sTitle">Headline</label><input class="form-control" id="sTitle" name="hero_title" maxlength="160"></div>
+                <div class="col-12"><label class="form-label" for="sSub">Text under the headline</label><textarea class="form-control" id="sSub" name="hero_subtitle" rows="3" maxlength="400"></textarea></div>
+              </div>
+            </div>
+            <div class="panel">
+              <h2 class="h5">"Not sure where to start?" box</h2>
+              <div class="row g-3">
+                <div class="col-12"><label class="form-label" for="sCtaT">Title</label><input class="form-control" id="sCtaT" name="cta_title" maxlength="160"></div>
+                <div class="col-12"><label class="form-label" for="sCtaX">Text</label><textarea class="form-control" id="sCtaX" name="cta_text" rows="2" maxlength="400"></textarea></div>
+              </div>
+            </div>
+          </div>
+          <div class="col-xl-5">
+            <div class="panel mb-4">
+              <h2 class="h5">Page banners &amp; logo</h2>
+              <p class="text-muted small">Click a picture to replace it.</p>
+              <div class="row g-3" id="singleImages">
+                <div class="col-6"><div class="img-pick" data-key="logo" data-label="Logo"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="banner_tours" data-label="Tours page"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="banner_blog" data-label="Blog pages"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="banner_contact" data-label="Contact page"></div></div>
+                <div class="col-6"><div class="img-pick" data-key="banner_operators" data-label="Partner operators page"></div></div>
+              </div>
+            </div>
+            <div class="panel">
+              <h2 class="h5">Other pictures</h2>
+              <ul class="small text-muted mb-0">
+                <li><strong>Tour photos:</strong> edit a tour in <a href="#tours">Tour packages</a>.</li>
+                <li><strong>Blog &amp; gallery photos:</strong> add them to posts in <a href="#blog">Daily blog</a>. The home page gallery shows them automatically.</li>
+                <li><strong>Team photos:</strong> each person changes their own in <a href="#account">My profile</a>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-end gap-2 mt-4 sticky-bottom bg-body py-3">
+          <a class="btn btn-outline-secondary" href="/" target="_blank" rel="noopener">Preview website</a>
+          <button class="btn btn-terra btn-lg" type="submit"><i class="bi bi-check-lg me-1"></i>Save website changes</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Email settings -->
+    <section data-section="email" class="d-none">
+      <div class="row g-4">
+        <div class="col-xl-7">
+          <div class="panel">
+            <div id="emailStatus" class="mb-3"></div>
+            <form id="emailForm" class="row g-3" novalidate>
+              <div class="col-12"><label class="form-label" for="eProvider">Send emails with</label>
+                <select class="form-select" id="eProvider" name="provider">
+                  <option value="gmail">Gmail (recommended)</option>
+                  <option value="smtp">Another email provider (SMTP)</option>
+                  <option value="resend">Resend</option>
+                </select></div>
+              <div class="col-md-8 smtp-only"><label class="form-label" for="eHost">SMTP server</label><input class="form-control" id="eHost" name="host" placeholder="mail.yourdomain.com"></div>
+              <div class="col-md-4 smtp-only"><label class="form-label" for="ePort">Port</label><input class="form-control" type="number" id="ePort" name="port" placeholder="465"></div>
+              <div class="col-12 smtp-only"><div class="form-check"><input class="form-check-input" type="checkbox" id="eSecure" name="secure" checked><label class="form-check-label" for="eSecure">Use SSL/TLS (port 465)</label></div></div>
+              <div class="col-md-6 mail-user"><label class="form-label" for="eUser">Email address</label><input class="form-control" type="email" id="eUser" name="user" placeholder="brianlezen@gmail.com" autocomplete="off"></div>
+              <div class="col-md-6 mail-user"><label class="form-label" for="ePass"><span id="passLabel">Gmail App Password</span></label><input class="form-control" type="password" id="ePass" name="pass" autocomplete="new-password" placeholder="abcd efgh ijkl mnop"><div class="form-text" id="passHint"></div></div>
+              <div class="col-12 resend-only"><label class="form-label" for="eResend">Resend API key</label><input class="form-control" type="password" id="eResend" name="resend_key" autocomplete="off"><div class="form-text" id="resendHint"></div></div>
+              <div class="col-md-6 resend-only"><label class="form-label" for="eFrom">Send from address</label><input class="form-control" type="email" id="eFrom" name="from" placeholder="bookings@yourdomain.com"></div>
+              <div class="col-md-6"><label class="form-label" for="eFromName">Sender name</label><input class="form-control" id="eFromName" name="from_name" placeholder="Freeport Safaris"></div>
+              <div class="col-12 d-flex flex-wrap gap-2">
+                <button class="btn btn-terra" type="submit"><i class="bi bi-check-lg me-1"></i>Save</button>
+                <div class="input-group w-auto flex-grow-1" style="max-width:420px"><input class="form-control" type="email" id="testTo" placeholder="Send test to…" aria-label="Test email address"><button class="btn btn-green" type="button" id="sendTest"><i class="bi bi-send me-1"></i>Send test email</button></div>
+              </div>
+            </form>
+          </div>
+        </div>
+        <div class="col-xl-5">
+          <div class="panel">
+            <h2 class="h5"><i class="bi bi-google me-1"></i>How to get a Gmail App Password</h2>
+            <ol class="small lh-lg ps-3">
+              <li>Sign in to the Gmail account at <a href="https://myaccount.google.com/security" target="_blank" rel="noopener">myaccount.google.com/security</a>.</li>
+              <li>Turn on <strong>2-Step Verification</strong> if it is off.</li>
+              <li>Open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">myaccount.google.com/apppasswords</a>.</li>
+              <li>Type a name such as <em>Freeport website</em> and press <strong>Create</strong>.</li>
+              <li>Copy the 16-letter password into the box here and press <strong>Save</strong>, then <strong>Send test email</strong>.</li>
+            </ol>
+            <p class="small text-muted mb-2">Your normal Gmail password will not work. Gmail allows about 500 emails a day.</p>
+            <p class="small text-muted mb-0">Alerts go to: <span id="alertEmails"></span>. If a client says an email didn't arrive, ask them to check their <strong>Spam</strong> folder.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- My profile -->
     <section data-section="account" class="d-none">
       <div class="row g-4">
-        <div class="col-lg-6"><div class="panel"><h2 class="h5">Change password</h2>
+        <div class="col-lg-7"><div class="panel">
+          <h2 class="h5">My profile</h2>
+          <form id="profileForm" class="row g-3" novalidate>
+            <div class="col-12 d-flex align-items-center gap-3">
+              <div class="profile-photo" id="profilePhoto" role="button" tabindex="0" aria-label="Change photo"></div>
+              <div><button type="button" class="btn btn-sm btn-outline-green" id="changePhoto"><i class="bi bi-camera me-1"></i>Change photo</button>
+                <button type="button" class="btn btn-sm btn-link text-danger" id="removePhoto">Remove</button>
+                <input type="file" accept="image/*" hidden id="photoInput"><div class="form-text">Square photos look best.</div></div>
+            </div>
+            <div class="col-md-6"><label class="form-label" for="prName">Full name *</label><input class="form-control" id="prName" name="name" required maxlength="120"></div>
+            <div class="col-md-6"><label class="form-label" for="prTitle">Job title</label><input class="form-control" id="prTitle" name="title" maxlength="80" placeholder="e.g. Chief Executive Officer"></div>
+            <div class="col-md-6"><label class="form-label" for="prCompany">Company</label><input class="form-control" id="prCompany" name="company" maxlength="150"></div>
+            <div class="col-md-6"><label class="form-label" for="prPhone">Phone / WhatsApp</label><input class="form-control" id="prPhone" name="phone" maxlength="40"></div>
+            <div class="col-12"><label class="form-label" for="prWeb">Website</label><input class="form-control" id="prWeb" name="website" maxlength="200" placeholder="https://"></div>
+            <div class="col-12"><label class="form-label" for="prBio">About me / my company</label><textarea class="form-control" id="prBio" name="bio" rows="3" maxlength="1000"></textarea></div>
+            <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="prShow" name="show_on_site"><label class="form-check-label" for="prShow" id="prShowLabel">Show me on the website</label></div></div>
+            <div class="col-12"><button class="btn btn-terra" type="submit"><i class="bi bi-check-lg me-1"></i>Save profile</button></div>
+          </form>
+        </div></div>
+        <div class="col-lg-5"><div class="panel"><h2 class="h5">Change password</h2>
           <form id="pwForm" class="row g-3" novalidate>
             <div class="col-12"><label class="form-label" for="pwCur">Current password</label><input class="form-control" type="password" id="pwCur" name="current" required autocomplete="current-password"></div>
             <div class="col-12"><label class="form-label" for="pwNew">New password (min 10 characters)</label><input class="form-control" type="password" id="pwNew" name="next" required minlength="10" autocomplete="new-password"></div>
             <div class="col-12"><button class="btn btn-green" type="submit">Update password</button></div>
           </form></div></div>
-        <div class="col-lg-6"><div class="panel"><h2 class="h5">Email notifications</h2>
-          <p class="text-muted small mb-2">Booking alerts, comments, reviews, contact messages and Freeport AI chats are emailed to:</p>
-          <ul class="mb-0"><li>brianlezen@gmail.com</li><li>ssegawajesse@gmail.com</li></ul>
-          <p class="text-muted small mt-2 mb-0">Change this with <code>ADMIN_EMAILS</code> in the server's <code>.env</code> file.</p></div></div>
       </div>
     </section>
   </main>
@@ -136,6 +269,7 @@
       <div class="modal-header"><h2 class="modal-title h5" id="tourModalTitle">Tour package</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
       <div class="modal-body"><div class="row g-3">
         <input type="hidden" name="id">
+        <div class="col-12 operator-only"><div class="alert alert-info small mb-0"><i class="bi bi-info-circle me-1"></i>After you save, the Freeport Safaris team reviews the tour and then publishes it on the website. Edits are reviewed again.</div></div>
         <div class="col-md-8"><label class="form-label" for="tTitle">Title *</label><input class="form-control" id="tTitle" name="title" required maxlength="150"></div>
         <div class="col-md-4"><label class="form-label" for="tCat">Category *</label><input class="form-control" id="tCat" name="category" list="catList" required maxlength="60"><datalist id="catList"><option>Primates</option><option>Wildlife</option><option>Adventure</option><option>Culture</option><option>Beach</option></datalist></div>
         <div class="col-md-3"><label class="form-label" for="tCountry">Country *</label><input class="form-control" id="tCountry" name="country" list="countryList" required maxlength="60"><datalist id="countryList"><option>Uganda</option><option>Kenya</option><option>Tanzania</option><option>Rwanda</option></datalist></div>
@@ -151,7 +285,7 @@
         <div class="col-12"><span class="form-label d-block">Photos <small class="text-muted">(first photo, or the one you star, is the cover)</small></span>
           <div class="dropzone" data-target="tour"><i class="bi bi-cloud-arrow-up fs-3 d-block"></i>Drag photos here or <u>tap to choose</u> from your computer or phone<input type="file" accept="image/*" multiple hidden></div>
           <div class="upload-preview mt-2" id="tourImages"></div></div>
-        <div class="col-12 d-flex gap-4">
+        <div class="col-12 d-flex gap-4 admin-only">
           <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="tFeat" name="featured"><label class="form-check-label" for="tFeat">Featured on home page</label></div>
           <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="tActive" name="active" checked><label class="form-check-label" for="tActive">Published</label></div>
         </div>
@@ -177,6 +311,38 @@
         <div class="col-md-6 d-flex align-items-end"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="pPub" name="published" checked><label class="form-check-label" for="pPub">Publish now (untick to save as draft)</label></div></div>
       </div></div>
       <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-terra" type="submit"><i class="bi bi-check-lg me-1"></i>Save post</button></div>
+    </form>
+  </div></div></div>
+
+  <!-- Add account modal -->
+  <div class="modal fade" id="personModal" tabindex="-1" aria-labelledby="personTitle" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+    <form id="personForm" novalidate>
+      <div class="modal-header"><h2 class="modal-title h5" id="personTitle">Add an account</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body row g-3">
+        <div class="col-12"><label class="form-label" for="npRole">Type</label><select class="form-select" id="npRole" name="role"><option value="operator">Partner operator (own tours only)</option><option value="admin">Administrator (full access)</option></select></div>
+        <div class="col-md-6"><label class="form-label" for="npName">Full name *</label><input class="form-control" id="npName" name="name" required maxlength="120"></div>
+        <div class="col-md-6"><label class="form-label" for="npEmail">Email *</label><input class="form-control" type="email" id="npEmail" name="email" required></div>
+        <div class="col-md-6"><label class="form-label" for="npCompany">Company</label><input class="form-control" id="npCompany" name="company" maxlength="150"></div>
+        <div class="col-md-6"><label class="form-label" for="npPhone">Phone</label><input class="form-control" id="npPhone" name="phone" maxlength="40"></div>
+        <div class="col-12"><label class="form-label" for="npPw">Temporary password * <small class="text-muted">(min 10 characters, share it with them)</small></label><input class="form-control" id="npPw" name="password" required minlength="10" autocomplete="new-password"></div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-terra" type="submit">Create account</button></div>
+    </form>
+  </div></div></div>
+
+  <!-- Reply modal -->
+  <div class="modal fade" id="replyModal" tabindex="-1" aria-labelledby="replyTitle" aria-hidden="true"><div class="modal-dialog modal-lg"><div class="modal-content">
+    <form id="replyForm" novalidate>
+      <div class="modal-header"><h2 class="modal-title h5" id="replyTitle">Reply</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="id">
+        <div class="small text-muted mb-2" id="replyTo"></div>
+        <blockquote class="small text-muted border-start border-3 ps-3 mb-3" id="replyQuote" style="white-space:pre-wrap;max-height:160px;overflow:auto"></blockquote>
+        <label class="form-label" for="replyBody">Your reply *</label>
+        <textarea class="form-control" id="replyBody" name="body" rows="7" required maxlength="10000"></textarea>
+        <div class="form-text">Sent from the website's email account. The client can reply straight back to your email address.</div>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-terra" type="submit"><i class="bi bi-send me-1"></i>Send reply</button></div>
     </form>
   </div></div></div>
 

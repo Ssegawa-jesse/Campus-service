@@ -66,7 +66,9 @@ test('admin auth is required and login works', async () => {
   const login = await call('POST', '/api/admin/login', { email: 'ssegawajesse@gmail.com', password: 'test-password-123' });
   assert.equal(login.status, 200);
   token = login.data.token;
-  assert.equal(login.data.admin.name, 'Ssegawa Jesse');
+  assert.equal(login.data.user.name, 'Ssegawa Jesse');
+  assert.equal(login.data.user.role, 'admin');
+  assert.equal(login.data.user.password_hash, undefined);
 });
 
 test('booking status change', async () => {
@@ -135,8 +137,95 @@ test('Freeport AI falls back without an API key', async () => {
   assert.equal((await call('POST', '/api/assistant', { messages: [] })).status, 400);
 });
 
+test('partner operators need approval and only manage their own tours', async () => {
+  const apply = { company: 'Pearl Trails Ltd', name: 'Opio Mark', email: 'op@example.com', phone: '+256700000000', password: 'operator-pass-1', website: 'https://pearl.example', bio: 'Licensed operator' };
+  assert.equal((await call('POST', '/api/operators/apply', apply)).status, 201);
+  assert.equal((await call('POST', '/api/operators/apply', apply)).status, 400, 'duplicate email rejected');
+  const pending = await call('POST', '/api/admin/login', { email: 'op@example.com', password: 'operator-pass-1' });
+  assert.equal(pending.status, 403);
+  assert.match(pending.data.error, /waiting for approval/);
+
+  const users = (await call('GET', '/api/admin/users', null, token)).data;
+  const op = users.find((u) => u.email === 'op@example.com');
+  assert.equal(op.status, 'pending');
+  assert.equal(op.website, 'https://pearl.example', 'the real website field is kept');
+  await call('PATCH', `/api/admin/users/${op.id}`, { status: 'approved' }, token);
+  const login = await call('POST', '/api/admin/login', { email: 'op@example.com', password: 'operator-pass-1' });
+  assert.equal(login.status, 200);
+  const opToken = login.data.token;
+
+  // admin-only areas are closed to operators
+  for (const url of ['/api/admin/messages', '/api/admin/users', '/api/admin/settings/site', '/api/admin/posts']) {
+    assert.equal((await call('GET', url, null, opToken)).status, 403, url);
+  }
+  // operator tours start hidden until an admin publishes them
+  const t = await call('POST', '/api/admin/tours', { title: 'Sipi Falls Hike', country: 'Uganda', destination: 'Sipi', category: 'Adventure', duration_days: 2, price_usd: 300, summary: 'Waterfalls', active: true, featured: true }, opToken);
+  assert.equal(t.status, 201);
+  assert.equal(t.data.active, false);
+  assert.equal(t.data.featured, false);
+  assert.equal((await call('GET', '/api/tours/sipi-falls-hike')).status, 404);
+  const mine = (await call('GET', '/api/admin/tours', null, opToken)).data;
+  assert.deepEqual(mine.map((x) => x.id), [t.data.id], 'operators only see their own tours');
+  const other = (await call('GET', '/api/tours')).data[0];
+  assert.equal((await call('DELETE', `/api/admin/tours/${other.id}`, null, opToken)).status, 404, 'cannot delete other tours');
+  await call('PUT', `/api/admin/tours/${t.data.id}`, { ...t.data, active: true }, token);
+  assert.equal((await call('GET', '/api/tours/sipi-falls-hike')).status, 200);
+
+  // operator sees bookings on their tours only, and cannot change status
+  const date = new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10);
+  await call('POST', '/api/bookings', { tour_id: t.data.id, full_name: 'Bo', email: 'bo@example.com', phone: '1', travel_date: date, adults: 1 });
+  const ob = (await call('GET', '/api/admin/bookings', null, opToken)).data;
+  assert.equal(ob.length, 1);
+  assert.equal((await call('PATCH', `/api/admin/bookings/${ob[0].id}/status`, { status: 'Confirmed' }, opToken)).status, 403);
+
+  // profile photo + shown as partner on the site
+  const prof = await call('PUT', '/api/admin/profile', { name: 'Opio Mark', company: 'Pearl Trails Ltd', photo: '/uploads/x.jpg', show_on_site: true }, opToken);
+  assert.equal(prof.data.user.photo, '/uploads/x.jpg');
+  const site = (await call('GET', '/api/site')).data;
+  assert.equal(site.partners[0].company, 'Pearl Trails Ltd');
+  assert.equal(site.team.length, 2);
+
+  // suspending locks them out immediately
+  await call('PATCH', `/api/admin/users/${op.id}`, { status: 'suspended' }, token);
+  assert.equal((await call('GET', '/api/admin/tours', null, opToken)).status, 401);
+});
+
+test('website images and text are editable', async () => {
+  const before = (await call('GET', '/api/site')).data.settings;
+  assert.ok(before.hero_images.length > 0);
+  const saved = await call('PUT', '/api/admin/settings/site', { hero_title: 'Karibu Uganda', hero_images: ['/uploads/a.jpg', 'javascript:alert(1)', '/uploads/b.jpg'], banner_tours: '/uploads/t.jpg', logo: 'bad-url' }, token);
+  assert.equal(saved.status, 200);
+  const after = (await call('GET', '/api/site')).data.settings;
+  assert.equal(after.hero_title, 'Karibu Uganda');
+  assert.deepEqual(after.hero_images, ['/uploads/a.jpg', '/uploads/b.jpg']);
+  assert.equal(after.banner_tours, '/uploads/t.jpg');
+  assert.equal(after.logo, '/img/logo.webp', 'invalid URLs fall back to the default');
+});
+
+test('email settings: clear errors when not configured, secrets never returned', async () => {
+  const test1 = await call('POST', '/api/admin/settings/email/test', {}, token);
+  assert.equal(test1.status, 400);
+  assert.match(test1.data.error, /not set up/);
+  const msg = (await call('GET', '/api/admin/messages', null, token)).data[0];
+  const reply = await call('POST', `/api/admin/messages/${msg.id}/reply`, { body: 'Thanks!' }, token);
+  assert.equal(reply.status, 400);
+
+  await call('PUT', '/api/admin/settings/email', { provider: 'gmail', user: 'brianlezen@gmail.com', pass: 'abcd efgh ijkl mnop' }, token);
+  const cfg = (await call('GET', '/api/admin/settings/email', null, token)).data;
+  assert.equal(cfg.has_pass, true);
+  assert.equal(cfg.pass, undefined);
+  assert.equal(JSON.stringify(cfg).includes('abcdefgh'), false);
+  assert.equal(cfg.status.mode, 'smtp');
+  assert.match(cfg.status.from, /brianlezen@gmail.com/);
+  // saving again with a blank password keeps the stored one
+  await call('PUT', '/api/admin/settings/email', { provider: 'gmail', user: 'brianlezen@gmail.com', pass: '' }, token);
+  assert.equal((await call('GET', '/api/admin/settings/email', null, token)).data.has_pass, true);
+  // switch back off so no later test tries to reach Gmail
+  await call('PUT', '/api/admin/settings/email', { provider: 'none' }, token);
+});
+
 test('static pages are served', async () => {
-  for (const p of ['/', '/tours.html', '/blog.html', '/post.html', '/contact.html', '/admin/login', '/admin/']) {
+  for (const p of ['/', '/tours.html', '/blog.html', '/post.html', '/contact.html', '/operators.html', '/admin/login', '/admin/']) {
     const res = await fetch(base + p);
     assert.equal(res.status, 200, p);
   }

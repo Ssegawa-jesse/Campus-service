@@ -40,3 +40,18 @@ body.admin { background: #f4f2ed; }
 }
 .login-wrap { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(rgba(16, 41, 31, .75), rgba(16, 41, 31, .85)), url('/img/scenes/savanna.svg') center/cover; padding: 16px; }
 .login-card { background: #fff; border-radius: 20px; padding: 36px; width: 100%; max-width: 420px; box-shadow: 0 30px 60px rgba(0, 0, 0, .3); }
+
+/* Role-based visibility */
+body.role-operator .admin-only { display: none !important; }
+body:not(.role-operator) .operator-only { display: none !important; }
+/* Single image pickers (logo, page banners) */
+.img-pick { cursor: pointer; border-radius: 12px; overflow: hidden; border: 2px dashed var(--fs-line); background: var(--fs-cream); position: relative; aspect-ratio: 16 / 10; }
+.img-pick img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.img-pick .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 6px; font-size: .78rem; font-weight: 700; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, .7)); }
+.img-pick .edit { position: absolute; top: 6px; right: 6px; background: rgba(255, 255, 255, .92); border-radius: 999px; padding: 2px 8px; font-size: .72rem; font-weight: 700; color: var(--fs-green); }
+.img-pick:hover, .img-pick:focus-visible { border-color: var(--fs-terra); }
+.profile-photo { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; background: linear-gradient(135deg, var(--fs-green), var(--fs-green-2)); color: #fff; display: grid; place-items: center; font-size: 2rem; font-family: 'Playfair Display', serif; cursor: pointer; flex-shrink: 0; }
+.profile-photo img { width: 100%; height: 100%; object-fit: cover; }
+.person-photo { width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: var(--fs-green-soft); display: grid; place-items: center; color: var(--fs-green); font-weight: 800; flex-shrink: 0; }
+.person-photo img { width: 100%; height: 100%; object-fit: cover; }
+.reply-item { background: var(--fs-green-soft); border-radius: 10px; padding: 8px 12px; font-size: .9rem; }

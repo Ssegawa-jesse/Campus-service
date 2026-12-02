@@ -23,6 +23,7 @@ create table if not exists tours (
   gallery jsonb not null default '[]',
   featured boolean not null default false,
   active boolean not null default true,
+  owner_id uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -95,17 +96,52 @@ create table if not exists messages (
   type text not null default 'general' check (type in ('general', 'custom_trip', 'assistant')),
   body text not null,
   is_read boolean not null default false,
+  replies jsonb not null default '[]',
   created_at timestamptz not null default now()
 );
 
+-- Staff (role 'admin') and partner operators (role 'operator'). Operators start as 'pending'
+-- and can only log in after an administrator approves them.
 create table if not exists admins (
   id uuid primary key default gen_random_uuid(),
   email text unique not null,
   name text not null,
-  role text,
+  role text not null default 'operator' check (role in ('admin', 'operator')),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'suspended')),
+  title text,
+  company text,
+  phone text,
+  photo text,
+  bio text,
+  website text,
+  show_on_site boolean not null default false,
+  sort_order integer not null default 50,
   password_hash text not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
+
+-- Editable website images/text ('site') and the email account ('email').
+create table if not exists settings (
+  id text primary key,
+  value jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+
+-- Upgrading a database created with the first version? These lines add the new columns.
+alter table tours add column if not exists owner_id uuid;
+alter table messages add column if not exists replies jsonb not null default '[]';
+alter table admins add column if not exists status text not null default 'approved';
+alter table admins add column if not exists title text;
+alter table admins add column if not exists company text;
+alter table admins add column if not exists phone text;
+alter table admins add column if not exists photo text;
+alter table admins add column if not exists bio text;
+alter table admins add column if not exists website text;
+alter table admins add column if not exists show_on_site boolean not null default false;
+alter table admins add column if not exists sort_order integer not null default 50;
+alter table admins add column if not exists updated_at timestamptz not null default now();
+alter table admins alter column role set default 'operator';
 
 -- The server connects with the database owner role, so Row Level Security is not required for it.
 -- Enable RLS without policies so the public Supabase anon key cannot read these tables directly.
@@ -116,3 +152,4 @@ alter table reviews enable row level security;
 alter table bookings enable row level security;
 alter table messages enable row level security;
 alter table admins enable row level security;
+alter table settings enable row level security;

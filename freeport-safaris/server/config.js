@@ -1,6 +1,6 @@
 'use strict';
 const path = require('path');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
 
 const list = (v, d) => (v || d).split(',').map((s) => s.trim()).filter(Boolean);
 const isProd = process.env.NODE_ENV === 'production';

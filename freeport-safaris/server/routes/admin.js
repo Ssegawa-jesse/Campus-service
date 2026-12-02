@@ -1,53 +1,70 @@
 'use strict';
+// Dashboard API. Administrators can do everything; approved partner operators can manage
+// their own profile and tours (tours go live only after an administrator publishes them).
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const rateLimit = require('express-rate-limit');
+const config = require('../config');
 const { db } = require('../db');
 const emails = require('../services/emails');
+const settings = require('../services/settings');
+const { sendMail, mailStatus } = require('../services/mailer');
 const { saveImage, ACCEPTED_TYPES } = require('../services/storage');
-const { signToken, requireAdmin } = require('../middleware/auth');
+const { signToken, requireUser, requireAdmin, publicUser } = require('../middleware/auth');
 const v = require('../validate');
 
 const router = express.Router();
 const now = () => new Date().toISOString();
+const isAdmin = (req) => req.user.role === 'admin';
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many login attempts. Try again in 15 minutes.' } });
+const DUMMY_HASH = '$2b$10$CwTycUXWue0Thq9StjUM0uJ8.8xYqY1Zl1D3b4b0Yb9d8kQf5yT8W';
 
 router.post('/login', loginLimiter, async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
-  const admin = email ? await db.findOne('admins', { email }) : null;
-  const ok = admin ? await bcrypt.compare(password, admin.password_hash) : await bcrypt.compare(password, '$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinva');
-  if (!admin || !ok) return res.status(401).json({ error: 'Incorrect email or password.' });
-  res.json({ token: signToken(admin), admin: { name: admin.name, email: admin.email, role: admin.role } });
+  const user = email ? await db.findOne('admins', { email }) : null;
+  const ok = await bcrypt.compare(password, user ? user.password_hash : DUMMY_HASH);
+  if (!user || !ok) return res.status(401).json({ error: 'Incorrect email or password.' });
+  if (user.status === 'pending') return res.status(403).json({ error: 'Your operator account is waiting for approval. We will email you as soon as it is approved.' });
+  if (user.status !== 'approved') return res.status(403).json({ error: 'This account is not active. Please contact the Freeport Safaris team.' });
+  res.json({ token: signToken(user), user: publicUser(user) });
 });
 
-router.use(requireAdmin);
+router.use(requireUser);
 
-router.get('/me', (req, res) => res.json({ admin: req.admin }));
+/* ---------- My profile (everyone) ---------- */
+router.get('/me', (req, res) => res.json({ user: publicUser(req.user) }));
+
+router.put('/profile', async (req, res) => {
+  const b = req.body;
+  const patch = {
+    name: v.str(b.name, { max: 120, required: true, name: 'Name' }),
+    title: v.str(b.title, { max: 80, name: 'Job title' }),
+    company: v.str(b.company, { max: 150, name: 'Company' }),
+    phone: v.str(b.phone, { max: 40, name: 'Phone' }),
+    website: v.str(b.website, { max: 200, name: 'Website' }),
+    bio: v.str(b.bio, { max: 1000, name: 'About' }),
+    photo: b.photo ? (v.urls([b.photo])[0] || '') : '',
+    show_on_site: Boolean(b.show_on_site),
+    updated_at: now(),
+  };
+  res.json({ user: publicUser(await db.update('admins', req.user.id, patch)) });
+});
 
 router.post('/password', async (req, res) => {
-  const admin = await db.get('admins', req.admin.sub);
-  if (!admin || !(await bcrypt.compare(String(req.body.current || ''), admin.password_hash))) {
+  if (!(await bcrypt.compare(String(req.body.current || ''), req.user.password_hash))) {
     return res.status(400).json({ error: 'Current password is incorrect.' });
   }
   const next = String(req.body.next || '');
   if (next.length < 10) throw new v.ValidationError('New password must be at least 10 characters.');
-  await db.update('admins', admin.id, { password_hash: await bcrypt.hash(next, 10) });
+  await db.update('admins', req.user.id, { password_hash: await bcrypt.hash(next, 10), updated_at: now() });
   res.json({ ok: true });
 });
 
-router.get('/stats', async (req, res) => {
-  const [bookings, pendingBookings, tours, posts, pendingComments, pendingReviews, unread] = await Promise.all([
-    db.count('bookings'), db.count('bookings', { status: 'Pending' }), db.count('tours'), db.count('posts'),
-    db.count('comments', { status: 'pending' }), db.count('reviews', { status: 'pending' }), db.count('messages', { is_read: false }),
-  ]);
-  res.json({ bookings, pendingBookings, tours, posts, pendingComments, pendingReviews, unread });
-});
-
-/* ---------- Uploads ---------- */
+/* ---------- Uploads (everyone) ---------- */
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 12 },
@@ -60,11 +77,35 @@ router.post('/upload', upload.array('images', 12), async (req, res) => {
   res.status(201).json({ urls });
 });
 
+/* ---------- Overview ---------- */
+async function myTourIds(req) {
+  return (await db.all('tours', { where: { owner_id: req.user.id } })).map((t) => t.id);
+}
+router.get('/stats', async (req, res) => {
+  if (!isAdmin(req)) {
+    const tours = await db.all('tours', { where: { owner_id: req.user.id } });
+    const ids = new Set(tours.map((t) => t.id));
+    const bookings = (await db.all('bookings')).filter((b) => ids.has(b.tour_id));
+    return res.json({ role: 'operator', tours: tours.length, liveTours: tours.filter((t) => t.active).length, bookings: bookings.length, pendingBookings: bookings.filter((b) => b.status === 'Pending').length });
+  }
+  const [bookings, pendingBookings, tours, posts, pendingComments, pendingReviews, unread, pendingOperators, toursToReview] = await Promise.all([
+    db.count('bookings'), db.count('bookings', { status: 'Pending' }), db.count('tours'), db.count('posts'),
+    db.count('comments', { status: 'pending' }), db.count('reviews', { status: 'pending' }), db.count('messages', { is_read: false }),
+    db.count('admins', { status: 'pending' }),
+    (await db.all('tours', { where: { active: false } })).filter((t) => t.owner_id).length,
+  ]);
+  const mail = await mailStatus();
+  res.json({ role: 'admin', bookings, pendingBookings, tours, posts, pendingComments, pendingReviews, unread, pendingOperators, toursToReview, mailMode: mail.mode, mailError: mail.lastError });
+});
+
 /* ---------- Bookings ---------- */
 router.get('/bookings', async (req, res) => {
-  res.json(await db.all('bookings', { orderBy: 'created_at', desc: true }));
+  const all = await db.all('bookings', { orderBy: 'created_at', desc: true });
+  if (isAdmin(req)) return res.json(all);
+  const ids = new Set(await myTourIds(req));
+  res.json(all.filter((b) => ids.has(b.tour_id)));
 });
-router.patch('/bookings/:id/status', async (req, res) => {
+router.patch('/bookings/:id/status', requireAdmin, async (req, res) => {
   const status = req.body.status;
   if (!['Pending', 'Confirmed', 'Cancelled'].includes(status)) throw new v.ValidationError('Invalid status.');
   const existing = await db.get('bookings', req.params.id);
@@ -73,7 +114,7 @@ router.patch('/bookings/:id/status', async (req, res) => {
   if (existing.status !== status) emails.bookingStatusChanged(booking);
   res.json(booking);
 });
-router.delete('/bookings/:id', async (req, res) => {
+router.delete('/bookings/:id', requireAdmin, async (req, res) => {
   res.json({ ok: await db.remove('bookings', req.params.id) });
 });
 
@@ -117,16 +158,128 @@ async function tourFromBody(body, id) {
     updated_at: now(),
   };
 }
-router.get('/tours', async (req, res) => res.json(await db.all('tours', { orderBy: 'created_at', desc: true })));
+async function withOwners(tours) {
+  const users = Object.fromEntries((await db.all('admins')).map((u) => [u.id, u]));
+  return tours.map((t) => ({ ...t, owner_name: t.owner_id ? (users[t.owner_id]?.company || users[t.owner_id]?.name || 'Operator') : '' }));
+}
+router.get('/tours', async (req, res) => {
+  const tours = await db.all('tours', { orderBy: 'created_at', desc: true });
+  res.json(await withOwners(isAdmin(req) ? tours : tours.filter((t) => t.owner_id === req.user.id)));
+});
 router.post('/tours', async (req, res) => {
-  const tour = await db.insert('tours', { id: crypto.randomUUID(), ...(await tourFromBody(req.body)), created_at: now() });
+  const data = await tourFromBody(req.body);
+  if (!isAdmin(req)) Object.assign(data, { owner_id: req.user.id, active: false, featured: false });
+  const tour = await db.insert('tours', { id: crypto.randomUUID(), ...data, created_at: now() });
+  if (!isAdmin(req)) emails.tourNeedsReview(tour, req.user);
   res.status(201).json(tour);
 });
 router.put('/tours/:id', async (req, res) => {
-  if (!(await db.get('tours', req.params.id))) return res.status(404).json({ error: 'Tour not found' });
-  res.json(await db.update('tours', req.params.id, await tourFromBody(req.body, req.params.id)));
+  const existing = await db.get('tours', req.params.id);
+  if (!existing || (!isAdmin(req) && existing.owner_id !== req.user.id)) return res.status(404).json({ error: 'Tour not found' });
+  const data = await tourFromBody(req.body, existing.id);
+  // Operator changes go back for review before they appear on the website.
+  if (!isAdmin(req)) Object.assign(data, { active: false, featured: existing.featured });
+  const tour = await db.update('tours', existing.id, data);
+  if (!isAdmin(req)) emails.tourNeedsReview(tour, req.user);
+  res.json(tour);
 });
-router.delete('/tours/:id', async (req, res) => res.json({ ok: await db.remove('tours', req.params.id) }));
+router.delete('/tours/:id', async (req, res) => {
+  const existing = await db.get('tours', req.params.id);
+  if (!existing || (!isAdmin(req) && existing.owner_id !== req.user.id)) return res.status(404).json({ error: 'Tour not found' });
+  res.json({ ok: await db.remove('tours', existing.id) });
+});
+
+/* ---------- Everything below is for administrators only ---------- */
+router.use(requireAdmin);
+
+/* ---------- Website settings: images and text ---------- */
+router.get('/settings/site', async (req, res) => res.json(await settings.getSite()));
+router.put('/settings/site', async (req, res) => res.json(await settings.saveSite(req.body || {})));
+
+/* ---------- Email settings ---------- */
+router.get('/settings/email', async (req, res) => {
+  const s = await settings.getEmail();
+  res.json({
+    provider: s.provider, host: s.host, port: s.port, secure: s.secure, user: s.user, from: s.from, from_name: s.fromName,
+    has_pass: Boolean(s.pass), has_resend_key: Boolean(s.resendKey), secret_lost: s.secretLost, source: s.source,
+    status: await mailStatus(), admin_emails: config.adminEmails,
+  });
+});
+router.put('/settings/email', async (req, res) => {
+  await settings.saveEmail(req.body || {});
+  res.json({ ok: true, status: await mailStatus() });
+});
+router.post('/settings/email/test', async (req, res) => {
+  const to = req.body.to ? v.email(req.body.to) : req.user.email;
+  try {
+    const { mode } = await sendMail({
+      to,
+      subject: 'Test email from your Freeport Safaris website',
+      text: 'It works! Booking confirmations, alerts and replies will be sent from this account.',
+      html: '<p style="font-family:Arial;font-size:15px">It works! 🎉 Booking confirmations, alerts and replies will be sent from this account.</p>',
+    });
+    if (mode === 'console') return res.status(400).json({ error: 'Email is not set up yet. Enter your Gmail address and App Password, then press Save.' });
+    res.json({ ok: true, message: `Test email sent to ${to}. Check the inbox (and the Spam folder).` });
+  } catch (err) {
+    res.status(502).json({ error: err.message });
+  }
+});
+
+/* ---------- People: staff and partner operators ---------- */
+router.get('/users', async (req, res) => {
+  const users = await db.all('admins', { orderBy: 'created_at', desc: true });
+  const tours = await db.all('tours');
+  res.json(users.map((u) => ({ ...publicUser(u), tour_count: tours.filter((t) => t.owner_id === u.id).length })));
+});
+router.post('/users', async (req, res) => {
+  const email = v.email(req.body.email);
+  if (await db.findOne('admins', { email })) throw new v.ValidationError('An account with this email already exists.');
+  const password = String(req.body.password || '');
+  if (password.length < 10) throw new v.ValidationError('Password must be at least 10 characters.');
+  const user = await db.insert('admins', {
+    id: crypto.randomUUID(),
+    email,
+    name: v.str(req.body.name, { max: 120, required: true, name: 'Name' }),
+    role: req.body.role === 'admin' ? 'admin' : 'operator',
+    status: 'approved',
+    title: v.str(req.body.title, { max: 80, name: 'Job title' }),
+    company: v.str(req.body.company, { max: 150, name: 'Company' }),
+    phone: v.str(req.body.phone, { max: 40, name: 'Phone' }),
+    photo: '', bio: '', website: '',
+    show_on_site: false,
+    sort_order: 50,
+    password_hash: await bcrypt.hash(password, 10),
+    created_at: now(),
+    updated_at: now(),
+  });
+  res.status(201).json(publicUser(user));
+});
+router.patch('/users/:id', async (req, res) => {
+  const user = await db.get('admins', req.params.id);
+  if (!user) return res.status(404).json({ error: 'Account not found' });
+  const patch = { updated_at: now() };
+  if (req.body.status !== undefined) {
+    if (!['pending', 'approved', 'rejected', 'suspended'].includes(req.body.status)) throw new v.ValidationError('Invalid status.');
+    if (user.id === req.user.id && req.body.status !== 'approved') throw new v.ValidationError('You cannot deactivate your own account.');
+    patch.status = req.body.status;
+  }
+  if (req.body.role !== undefined) {
+    if (user.id === req.user.id && req.body.role !== 'admin') throw new v.ValidationError('You cannot remove your own administrator access.');
+    patch.role = req.body.role === 'admin' ? 'admin' : 'operator';
+  }
+  if (req.body.show_on_site !== undefined) patch.show_on_site = Boolean(req.body.show_on_site);
+  if (req.body.sort_order !== undefined) patch.sort_order = v.int(req.body.sort_order, { min: 0, max: 999, name: 'Order' });
+  const updated = await db.update('admins', user.id, patch);
+  if (patch.status && patch.status !== user.status && updated.role === 'operator') emails.operatorStatusChanged(updated);
+  res.json(publicUser(updated));
+});
+router.delete('/users/:id', async (req, res) => {
+  if (req.params.id === req.user.id) throw new v.ValidationError('You cannot delete your own account.');
+  const user = await db.get('admins', req.params.id);
+  if (!user) return res.status(404).json({ error: 'Account not found' });
+  for (const t of await db.all('tours', { where: { owner_id: user.id } })) await db.update('tours', t.id, { owner_id: null, active: false });
+  res.json({ ok: await db.remove('admins', user.id) });
+});
 
 /* ---------- Blog posts ---------- */
 async function postFromBody(body, existing) {
@@ -190,6 +343,19 @@ router.patch('/messages/:id/read', async (req, res) => {
   const row = await db.update('messages', req.params.id, { is_read: req.body.is_read !== false });
   if (!row) return res.status(404).json({ error: 'Not found' });
   res.json(row);
+});
+router.post('/messages/:id/reply', async (req, res) => {
+  const msg = await db.get('messages', req.params.id);
+  if (!msg) return res.status(404).json({ error: 'Message not found' });
+  const body = v.str(req.body.body, { max: 10000, required: true, name: 'Reply' });
+  if ((await mailStatus()).mode === 'console') return res.status(400).json({ error: 'Email is not set up yet, so the reply could not be sent. Open Email settings first.' });
+  try {
+    await emails.messageReply(msg, body, req.user);
+  } catch (err) {
+    return res.status(502).json({ error: `Reply not sent: ${err.message}` });
+  }
+  const replies = [...(msg.replies || []), { body, by: req.user.name, at: now() }];
+  res.json(await db.update('messages', msg.id, { replies, is_read: true }));
 });
 router.delete('/messages/:id', async (req, res) => res.json({ ok: await db.remove('messages', req.params.id) }));
 

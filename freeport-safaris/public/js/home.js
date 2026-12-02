@@ -74,6 +74,38 @@
     if (data) toast(data.message || 'Thank you for your review!');
   });
 
+  // Hero slides, team and partner operators come from the admin dashboard.
+  const initials = (n) => String(n).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+  const waNum = (p) => String(p || '').replace(/[^\d]/g, '').replace(/^0/, '256');
+  async function loadSiteSections() {
+    const data = await FS.sitePromise;
+    if (!data) return;
+    const slides = data.settings?.hero_images || [];
+    if (slides.length) {
+      document.getElementById('heroSlides').innerHTML = slides.map((src, i) => `<div class="carousel-item ${i ? '' : 'active'}"><img src="${esc(src)}" alt=""></div>`).join('');
+      const el = document.getElementById('heroCarousel');
+      bootstrap.Carousel.getInstance(el)?.dispose();
+      if (slides.length > 1) new bootstrap.Carousel(el, { interval: 6000, ride: 'carousel' });
+    }
+    document.getElementById('teamGrid').innerHTML = (data.team || []).map((m) => `<div class="col-md-6 col-lg-4"><div class="team-card">
+      <div class="avatar">${m.photo ? `<img src="${esc(m.photo)}" alt="${esc(m.name)}">` : esc(initials(m.name))}</div>
+      <h3 class="h5 mb-1">${esc(m.name)}</h3>${m.title ? `<div class="role mb-3">${esc(m.title)}</div>` : ''}
+      ${m.bio ? `<p class="small text-muted">${esc(m.bio)}</p>` : ''}
+      <a href="mailto:${esc(m.email)}" class="d-block small"><i class="bi bi-envelope me-1"></i>${esc(m.email)}</a>
+      ${m.phone ? `<a href="https://wa.me/${waNum(m.phone)}" target="_blank" rel="noopener" class="d-block small"><i class="bi bi-whatsapp me-1"></i>${esc(m.phone)}</a>` : ''}
+    </div></div>`).join('');
+    document.getElementById('team').classList.toggle('d-none', !(data.team || []).length);
+    const partners = data.partners || [];
+    document.getElementById('partners').classList.toggle('d-none', !partners.length);
+    document.getElementById('partnerGrid').innerHTML = partners.map((p) => `<div class="col-md-6 col-lg-4"><div class="partner-card">
+      <div class="logo">${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.company || p.name)}">` : esc(initials(p.company || p.name))}</div>
+      <div><h3 class="h6 fw-bold mb-1">${esc(p.company || p.name)}</h3>
+        ${p.bio ? `<p class="small text-muted mb-2">${esc(p.bio)}</p>` : ''}
+        <div class="small">${esc(p.name)}${p.phone ? ` · <a href="https://wa.me/${waNum(p.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${/^https?:\/\//.test(p.website) ? ` · <a href="${esc(p.website)}" target="_blank" rel="noopener nofollow">Website</a>` : ''}</div></div>
+    </div></div>`).join('');
+  }
+
+  loadSiteSections();
   loadTours();
   loadGallery();
   loadReviews();

@@ -22,7 +22,7 @@
   <main>
     <section class="hero">
       <div id="heroCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="6000" aria-hidden="true">
-        <div class="carousel-inner">
+        <div class="carousel-inner" id="heroSlides">
           <div class="carousel-item active"><img src="/img/scenes/savanna.svg" alt=""></div>
           <div class="carousel-item"><img src="/img/scenes/gorilla.svg" alt=""></div>
           <div class="carousel-item"><img src="/img/scenes/falls.svg" alt=""></div>
@@ -30,9 +30,9 @@
         </div>
       </div>
       <div class="hero-content"><div class="container">
-        <p class="eyebrow text-warning mb-2">Freeport Safaris East African Ltd</p>
-        <h1 class="mb-3">Discover the wild heart<br class="d-none d-md-block"> of East Africa</h1>
-        <p class="lead mb-4">Gorilla treks in misty forests, the thunder of Murchison Falls and endless savanna sunsets. Tailor-made safaris planned by a local team in Kampala.</p>
+        <p class="eyebrow text-warning mb-2" data-site-text="hero_eyebrow">Freeport Safaris East African Ltd</p>
+        <h1 class="mb-3" data-site-text="hero_title">Discover the wild heart of East Africa</h1>
+        <p class="lead mb-4" data-site-text="hero_subtitle">Gorilla treks in misty forests, the thunder of Murchison Falls and endless savanna sunsets. Tailor-made safaris planned by a local team in Kampala.</p>
         <div class="hero-badges d-flex flex-wrap gap-2 mb-4">
           <span><i class="bi bi-shield-check me-1"></i>Licensed local operator</span>
           <span><i class="bi bi-people me-1"></i>Private &amp; group tours</span>
@@ -124,23 +124,25 @@
     <section class="section bg-cream" id="team">
       <div class="container">
         <div class="text-center mb-5"><p class="eyebrow mb-1">Meet the team</p><h2 class="section-title">The people behind your safari</h2></div>
-        <div class="row g-4 justify-content-center">
-          <div class="col-md-6 col-lg-4"><div class="team-card"><div class="avatar">GB</div><h3 class="h5 mb-1">Gebukoba Brian</h3><div class="role mb-3">Chief Executive Officer</div>
-            <p class="small text-muted">Leads Freeport Safaris with a passion for showing visitors the best of East Africa, safely and responsibly.</p>
-            <a href="mailto:brianlezen@gmail.com" class="d-block small"><i class="bi bi-envelope me-1"></i>brianlezen@gmail.com</a>
-            <a href="https://wa.me/256784857562" target="_blank" rel="noopener" class="d-block small"><i class="bi bi-whatsapp me-1"></i>+256 784 857562</a></div></div>
-          <div class="col-md-6 col-lg-4"><div class="team-card"><div class="avatar">SJ</div><h3 class="h5 mb-1">Ssegawa Jesse</h3><div class="role mb-3">Manager</div>
-            <p class="small text-muted">Plans itineraries, handles bookings and makes sure every guest is looked after from arrival to departure.</p>
-            <a href="mailto:ssegawajesse@gmail.com" class="d-block small"><i class="bi bi-envelope me-1"></i>ssegawajesse@gmail.com</a>
-            <a href="https://wa.me/256741141433" target="_blank" rel="noopener" class="d-block small"><i class="bi bi-whatsapp me-1"></i>+256 741 141433</a></div></div>
+        <div class="row g-4 justify-content-center" id="teamGrid"></div>
+      </div>
+    </section>
+
+    <section class="section d-none" id="partners">
+      <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end mb-4 gap-3">
+          <div><p class="eyebrow mb-1">Partner operators</p><h2 class="section-title">Trusted partners we work with</h2>
+            <p class="lead-muted mb-0">Approved local operators who share our standards.</p></div>
+          <a href="/operators.html" class="btn btn-outline-green">Become a partner <i class="bi bi-arrow-right"></i></a>
         </div>
+        <div class="row g-4" id="partnerGrid"></div>
       </div>
     </section>
 
     <section class="section pt-0 bg-cream">
       <div class="container">
         <div class="cta-band d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4">
-          <div><h2 class="mb-2">Not sure where to start?</h2><p class="mb-0 opacity-75">Ask Freeport AI, chat with us on WhatsApp, or send a custom trip request. We reply fast.</p></div>
+          <div><h2 class="mb-2" data-site-text="cta_title">Not sure where to start?</h2><p class="mb-0 opacity-75" data-site-text="cta_text">Ask Freeport AI, chat with us on WhatsApp, or send a custom trip request. We reply fast.</p></div>
           <div class="d-flex flex-wrap gap-2">
             <button class="btn btn-light" data-open-ai><i class="bi bi-stars me-1"></i>Ask Freeport AI</button>
             <a class="btn btn-success" href="https://wa.me/256784857562" target="_blank" rel="noopener"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>

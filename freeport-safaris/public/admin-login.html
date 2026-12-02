@@ -17,7 +17,7 @@
     <div class="login-card">
       <div class="text-center mb-4">
         <img src="/img/logo.webp" alt="Freeport Safaris logo" width="110" height="110" class="rounded-4 mb-3">
-        <h1 class="h3 mb-1">Admin Dashboard</h1>
+        <h1 class="h3 mb-1">Staff &amp; Operator Login</h1>
         <p class="text-muted small mb-0">Freeport Safaris East African Ltd</p>
       </div>
       <div class="alert alert-danger d-none" id="loginError" role="alert"></div>
@@ -29,7 +29,8 @@
             <button class="btn btn-outline-secondary" type="button" id="togglePw" aria-label="Show password"><i class="bi bi-eye"></i></button></div></div>
         <button class="btn btn-green btn-lg w-100" type="submit"><i class="bi bi-box-arrow-in-right me-1"></i>Log in</button>
       </form>
-      <p class="text-center small mt-4 mb-0"><a href="/">&larr; Back to website</a></p>
+      <p class="text-center small mt-4 mb-1">Tour operator? <a href="/operators.html">Apply to become a partner</a></p>
+      <p class="text-center small mb-0"><a href="/">&larr; Back to website</a></p>
     </div>
   </main>
   <script>
@@ -49,7 +50,7 @@
           const data = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(data.error || 'Login failed');
           localStorage.setItem('fs-admin-token', data.token);
-          localStorage.setItem('fs-admin', JSON.stringify(data.admin));
+          localStorage.setItem('fs-admin', JSON.stringify(data.user));
           location.replace('/admin/');
         } catch (ex) {
           err.textContent = ex.message;

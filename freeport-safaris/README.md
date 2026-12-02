@@ -17,8 +17,18 @@ Built with HTML5, CSS3, Bootstrap 5 and plain JavaScript (Fetch API) on the fron
 | Daily blog (magazine layout) with comments on each post | Write daily blog posts and upload many photos from a computer or phone |
 | Star-rated reviews, held as *Pending* until approved | Comments & reviews moderation: **Approve & Publish** or **Delete** |
 | Contact page: general enquiry or custom trip request | Messages inbox with email and WhatsApp reply buttons |
-| Floating WhatsApp button for both numbers | Change password |
-| **Freeport AI** chat on every page, with "Email this chat to our team" | |
+| Floating WhatsApp button for both numbers | **Website images & text**: change the home page banner photos, headline, page banners and logo |
+| **Send us a message** button on every page | **Messages**: reply to clients by email straight from the dashboard |
+| **Freeport AI** chat on every page, with "Email this chat to our team" | **Operators & staff**: approve, reject or suspend partner operators; add accounts |
+| **Become a partner operator** page (`/operators.html`) | **Email settings**: connect Gmail, then press *Send test email* |
+| Team and partner operators shown with their photos | **My profile**: everyone can change their own photo, details and password |
+
+### Partner operators
+1. A tour company applies at `/operators.html`. Both admins get an email.
+2. An admin opens **Operators & staff** and presses **Approve** (or Reject). The operator is emailed.
+3. The operator logs in at `/admin/login`. They see only **My tours**, bookings on their tours, and **My profile**.
+4. Each new tour, and every change an operator makes, stays hidden until an admin presses **Publish** in **Tour packages**.
+5. When someone books an operator's tour, the operator is emailed too. Only admins can confirm or cancel bookings.
 
 ### Automatic emails
 | When | Client receives | Admins receive (both emails) |
@@ -32,7 +42,7 @@ Built with HTML5, CSS3, Bootstrap 5 and plain JavaScript (Fetch API) on the fron
 ```
 freeport-safaris/
 ├── public/                 # Website (HTML pages at the root for clean URLs)
-│   ├── index.html  tours.html  blog.html  post.html  contact.html  admin-login.html  404.html
+│   ├── index.html  tours.html  blog.html  post.html  contact.html  operators.html  admin-login.html  404.html
 │   ├── admin/index.html    # Admin dashboard
 │   ├── css/                # style.css, admin.css
 │   ├── js/                 # site.js (shared + Freeport AI), page scripts, admin.js
@@ -41,7 +51,7 @@ freeport-safaris/
 ├── server/
 │   ├── index.js  app.js  config.js  validate.js
 │   ├── routes/             # public.js (site API), admin.js (protected API)
-│   ├── services/           # mailer.js, emails.js, storage.js, assistant.js (Freeport AI)
+│   ├── services/           # mailer.js, emails.js, settings.js, storage.js, assistant.js (Freeport AI)
 │   ├── db/                 # jsonStore.js (no setup), pgStore.js (Supabase/PostgreSQL), seed.js
 │   └── middleware/auth.js
 ├── database/schema.sql     # PostgreSQL / Supabase tables
@@ -69,16 +79,18 @@ freeport-safaris/
 With nothing else configured, data is saved to `server/data/db.json`, photos go to `public/uploads/`, emails are printed in the terminal, and Freeport AI gives simple built-in answers. The site already has 8 tours and 3 blog posts to start from. Edit or delete them in the dashboard.
 
 ## Turn on the real services
-### 1. Emails (pick one)
-- **Gmail (simplest):** turn on 2-Step Verification for the Gmail account, then create an **App Password** (Google Account → Security → App passwords). In `.env` set:
-  `SMTP_USER=brianlezen@gmail.com`, `SMTP_PASS=<the 16-letter app password>`, `MAIL_FROM="Freeport Safaris <brianlezen@gmail.com>"`.
-- **Resend:** create an account at resend.com, verify your domain, and set `RESEND_API_KEY` and `MAIL_FROM` (an address on that domain).
+### 1. Emails (needed so clients receive booking confirmations)
+Until this is done, emails are only printed in the terminal window and nobody receives them.
 
-`ADMIN_EMAILS` controls who receives alerts. It defaults to both brianlezen@gmail.com and ssegawajesse@gmail.com.
+1. Log in to the dashboard and open **Email settings**.
+2. Choose **Gmail**, type the Gmail address, and paste a **Gmail App Password**. Get one at https://myaccount.google.com/apppasswords. 2-Step Verification must be on, and your normal Gmail password will not work.
+3. Press **Save**, then **Send test email**.
+
+If a test or booking email fails, the dashboard shows the reason in red. You can also use another provider (SMTP) or Resend from the same page, or put the values in `.env` instead (`SMTP_*` or `RESEND_API_KEY`). `ADMIN_EMAILS` controls who receives alerts. It defaults to both brianlezen@gmail.com and ssegawajesse@gmail.com.
 
 ### 2. Database and photos: Supabase (recommended for the live site)
 1. Create a free project at supabase.com.
-2. Open **SQL Editor**, paste the contents of `database/schema.sql`, and run it.
+2. Open **SQL Editor**, paste the contents of `database/schema.sql`, and run it. It is safe to run again after updates; it adds any new columns.
 3. **Project Settings → Database → Connection string (URI)** → put it in `DATABASE_URL`.
 4. **Storage → New bucket** named `freeport-media`, set to **Public**.
 5. **Project Settings → API** → copy the Project URL into `SUPABASE_URL` and the `service_role` key into `SUPABASE_SERVICE_ROLE_KEY`. Keep this key secret. It only goes in the server's `.env`.
@@ -101,7 +113,7 @@ Railway, Fly.io or a VPS (with `pm2`) work the same way.
 ```bash
 npm test
 ```
-The tests cover tours, bookings, admin login, booking status changes, comment and review moderation, spam protection, the contact inbox, tour and post editing, the Freeport AI fallback, and page routing.
+The tests cover tours, bookings, admin login, booking status changes, comment and review moderation, spam protection, the contact inbox, tour and post editing, partner operator approval and permissions, website image and text settings, email settings, the Freeport AI fallback, and page routing.
 
 ## Security notes
 - Admin API routes require a signed login token. Logins and public forms are rate-limited.

@@ -168,14 +168,32 @@ async function seed(db) {
       await db.insert('posts', { id: id(), ...p, author: 'Freeport Safaris Team', published: true, published_at: at, created_at: at, updated_at: at });
     }
   }
+  const nowIso = now();
   if ((await db.count('admins')) === 0) {
     const hash = await bcrypt.hash(config.auth.adminPassword, 10);
     const admins = [
-      { email: 'brianlezen@gmail.com', name: 'Gebukoba Brian', role: 'CEO' },
-      { email: 'ssegawajesse@gmail.com', name: 'Ssegawa Jesse', role: 'Manager' },
+      { email: 'brianlezen@gmail.com', name: 'Gebukoba Brian', title: 'Chief Executive Officer', phone: '+256 784 857562', sort_order: 1,
+        bio: 'Leads Freeport Safaris with a passion for showing visitors the best of East Africa, safely and responsibly.' },
+      { email: 'ssegawajesse@gmail.com', name: 'Ssegawa Jesse', title: 'Manager', phone: '+256 741 141433', sort_order: 2,
+        bio: 'Plans itineraries, handles bookings and makes sure every guest is looked after from arrival to departure.' },
     ];
-    for (const a of admins) await db.insert('admins', { id: id(), ...a, password_hash: hash, created_at: now() });
+    for (const a of admins) {
+      await db.insert('admins', { id: id(), ...a, role: 'admin', status: 'approved', show_on_site: true, photo: '', company: 'Freeport Safaris East African Ltd', password_hash: hash, created_at: nowIso, updated_at: nowIso });
+    }
     if (!process.env.ADMIN_PASSWORD) console.warn('[db] Admin accounts created with the development password. Set ADMIN_PASSWORD in .env.');
+  }
+
+  // Upgrade accounts created by the first version (role used to hold the job title).
+  for (const a of await db.all('admins')) {
+    if (['admin', 'operator'].includes(a.role) && a.status) continue;
+    await db.update('admins', a.id, {
+      role: 'admin',
+      status: 'approved',
+      title: a.title || (a.role === 'CEO' ? 'Chief Executive Officer' : a.role || ''),
+      show_on_site: a.show_on_site ?? true,
+      sort_order: a.sort_order ?? 10,
+      updated_at: nowIso,
+    });
   }
 }
 

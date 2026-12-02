@@ -6,6 +6,8 @@ const config = require('../config');
 const { db } = require('../db');
 const emails = require('../services/emails');
 const { askAssistant } = require('../services/assistant');
+const settings = require('../services/settings');
+const bcrypt = require('bcryptjs');
 const v = require('../validate');
 
 const router = express.Router();
@@ -20,8 +22,50 @@ const isBot = (req) => Boolean(req.body && req.body.website);
 const publicTour = (t) => t;
 const publicPost = ({ ...p }) => p;
 
-router.get('/site', (req, res) => {
-  res.json({ company: config.company });
+// Editable images/text plus the team and partner operators shown on the website.
+router.get('/site', async (req, res) => {
+  const users = (await db.all('admins', { where: { status: 'approved' } }))
+    .filter((u) => u.show_on_site)
+    .sort((a, b) => (a.sort_order ?? 50) - (b.sort_order ?? 50) || a.name.localeCompare(b.name));
+  const card = (u) => ({ id: u.id, name: u.name, title: u.title || '', company: u.company || '', photo: u.photo || '', bio: u.bio || '', phone: u.phone || '', email: u.email, website: u.website || '' });
+  res.set('Cache-Control', 'no-cache');
+  res.json({
+    company: config.company,
+    settings: await settings.getSite(),
+    team: users.filter((u) => u.role === 'admin').map(card),
+    partners: users.filter((u) => u.role === 'operator').map(card),
+  });
+});
+
+router.post('/operators/apply', formLimiter, async (req, res) => {
+  // "website" is a real field on this form, so its hidden bot trap is called website_hp.
+  if (req.body.website_hp) return res.status(201).json({ ok: true });
+  const email = v.email(req.body.email);
+  const password = String(req.body.password || '');
+  if (password.length < 10) throw new v.ValidationError('Password must be at least 10 characters.');
+  if (password.length > 200) throw new v.ValidationError('Password is too long.');
+  if (await db.findOne('admins', { email })) throw new v.ValidationError('An account with this email already exists. Log in, or contact us if you need help.');
+  const op = {
+    id: crypto.randomUUID(),
+    email,
+    name: v.str(req.body.name, { max: 120, required: true, name: 'Contact name' }),
+    company: v.str(req.body.company, { max: 150, required: true, name: 'Company name' }),
+    phone: v.str(req.body.phone, { max: 40, required: true, name: 'Phone' }),
+    website: v.str(req.body.website, { max: 200, name: 'Website' }),
+    bio: v.str(req.body.bio, { max: 1000, name: 'About your company' }),
+    title: 'Partner operator',
+    role: 'operator',
+    status: 'pending',
+    photo: '',
+    show_on_site: true,
+    sort_order: 50,
+    password_hash: await bcrypt.hash(password, 10),
+    created_at: now(),
+    updated_at: now(),
+  };
+  await db.insert('admins', op);
+  emails.operatorApplied(op);
+  res.status(201).json({ ok: true, message: 'Application received! We will email you as soon as your account is approved.' });
 });
 
 router.get('/tours', async (req, res) => {
@@ -132,7 +176,8 @@ router.post('/bookings', formLimiter, async (req, res) => {
     updated_at: now(),
   };
   await db.insert('bookings', booking);
-  emails.bookingReceived(booking);
+  const owner = tour.owner_id ? await db.get('admins', tour.owner_id) : null;
+  emails.bookingReceived(booking, owner?.status === 'approved' ? owner.email : null);
   res.status(201).json({ ok: true, reference: booking.reference, message: 'Booking received! A confirmation email is on its way.' });
 });
 

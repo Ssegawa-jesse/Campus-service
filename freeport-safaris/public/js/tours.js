@@ -53,6 +53,7 @@
     document.getElementById('pageLead').innerHTML = `<i class="bi bi-geo-alt-fill me-1"></i>${esc(t.destination)}, ${esc(t.country)} · ${t.duration_days} day${t.duration_days === 1 ? '' : 's'}`;
     document.getElementById('crumb').innerHTML = '<a href="/tours.html">Tours</a>';
     document.getElementById('crumb').insertAdjacentHTML('afterend', `<li class="breadcrumb-item active" aria-current="page">${esc(t.title)}</li>`);
+    document.querySelector('.page-hero').dataset.locked = '1';
     document.querySelector('.page-hero').style.backgroundImage = `url('${t.cover_image.replace(/'/g, '%27')}')`;
 
     const list = (items, cls = '') => `<ul class="check-list ${cls}">${(items || []).map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;

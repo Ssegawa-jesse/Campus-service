@@ -1,6 +1,6 @@
 'use strict';
 const config = require('../config');
-const { queueMail } = require('./mailer');
+const { queueMail, sendMail } = require('./mailer');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const c = config.company;
@@ -36,7 +36,8 @@ function bookingPairs(b) {
 }
 
 const emails = {
-  bookingReceived(b) {
+  // operatorEmail: the partner operator who owns the tour, if any, also gets the alert.
+  bookingReceived(b, operatorEmail) {
     const pairs = bookingPairs(b);
     queueMail({
       to: b.email,
@@ -46,7 +47,7 @@ const emails = {
       text: `Dear ${b.full_name},\n\nWe have received your booking request. Our team will confirm availability shortly.\n\n${toText(pairs)}\n\n${c.name}`,
     });
     queueMail({
-      to: config.adminEmails,
+      to: [...new Set([...config.adminEmails, operatorEmail].filter(Boolean))],
       replyTo: b.email,
       subject: `New booking: ${b.tour_title} - ${b.full_name} (${b.reference})`,
       html: layout('New booking request', `${rows(pairs)}${p(`<br><a href="${config.siteUrl}/admin/#bookings" style="color:#BC6C25">Open the bookings manager</a>`)}`),
@@ -91,6 +92,66 @@ const emails = {
       subject: `New ${label} from ${name}`,
       html: layout(`New ${label} received`, `${rows([['Name', name], ['Email', email], ...details])}<blockquote style="border-left:4px solid #1B4332;margin:14px 0;padding:8px 14px;background:#f3f7f4;white-space:pre-wrap">${esc(body)}</blockquote>${p(`Reply to this email to answer ${esc(name)} directly.${kind !== 'message' ? ` <a href="${config.siteUrl}/admin/#moderation" style="color:#BC6C25">Moderate in the dashboard</a>.` : ''}`)}`),
       text: `New ${label}\n\n${toText([['Name', name], ['Email', email], ...details])}\n\n${body}`,
+    });
+  },
+
+  operatorApplied(op) {
+    const pairs = [['Company', op.company], ['Contact person', op.name], ['Email', op.email], ['Phone', op.phone], ['Website', op.website]];
+    queueMail({
+      to: op.email,
+      replyTo: config.adminEmails[0],
+      subject: 'We received your operator application',
+      html: layout(`Thank you, ${op.name}!`, `${p(`We have received the application for <strong>${esc(op.company)}</strong> to join Freeport Safaris as a partner operator.`)}${p('Our team will review it and email you once your account is approved. You can then log in to add your tours.')}${rows(pairs)}`),
+      text: `Thank you, ${op.name}! We received the operator application for ${op.company}. We will email you once it is approved.\n\n${c.name}`,
+    });
+    queueMail({
+      to: config.adminEmails,
+      replyTo: op.email,
+      subject: `New operator application: ${op.company}`,
+      html: layout('New partner operator application', `${rows(pairs)}${op.bio ? `<blockquote style="border-left:4px solid #1B4332;margin:14px 0;padding:8px 14px;background:#f3f7f4;white-space:pre-wrap">${esc(op.bio)}</blockquote>` : ''}${p(`<a href="${config.siteUrl}/admin/#people" style="color:#BC6C25">Approve or reject in the dashboard</a>`)}`),
+      text: `New operator application\n\n${toText(pairs)}\n\n${op.bio || ''}\n\nApprove it at ${config.siteUrl}/admin/#people`,
+    });
+  },
+
+  operatorStatusChanged(op) {
+    if (op.status === 'approved') {
+      queueMail({
+        to: op.email,
+        replyTo: config.adminEmails[0],
+        subject: 'Your Freeport Safaris operator account is approved',
+        html: layout('Welcome aboard!', `${p(`Dear ${esc(op.name)},`)}${p(`Your partner operator account for <strong>${esc(op.company || op.name)}</strong> has been approved.`)}${p(`Log in at <a href="${config.siteUrl}/admin/login" style="color:#BC6C25">${config.siteUrl}/admin/login</a> with your email and the password you chose to add your photo and tours. New tours appear on the website after our team reviews them.`)}`),
+        text: `Dear ${op.name},\n\nYour operator account is approved. Log in at ${config.siteUrl}/admin/login\n\n${c.name}`,
+      });
+    } else if (op.status === 'rejected' || op.status === 'suspended') {
+      queueMail({
+        to: op.email,
+        replyTo: config.adminEmails[0],
+        subject: 'Update on your Freeport Safaris operator account',
+        html: layout('Account update', `${p(`Dear ${esc(op.name)},`)}${p(op.status === 'rejected' ? 'Thank you for your interest. We are unable to approve your operator application at this time.' : 'Your operator account has been paused.')}${p('If you have questions, simply reply to this email.')}`),
+        text: `Dear ${op.name},\n\nYour operator account status is now: ${op.status}. Reply to this email with any questions.\n\n${c.name}`,
+      });
+    }
+  },
+
+  tourNeedsReview(tour, op) {
+    queueMail({
+      to: config.adminEmails,
+      replyTo: op.email,
+      subject: `Tour waiting for approval: ${tour.title}`,
+      html: layout('A partner tour needs review', `${rows([['Tour', tour.title], ['Operator', op.company || op.name], ['Price', `USD ${tour.price_usd}`], ['Days', tour.duration_days]])}${p(`<br><a href="${config.siteUrl}/admin/#tours" style="color:#BC6C25">Review and publish it in the dashboard</a>`)}`),
+      text: `${op.company || op.name} submitted "${tour.title}" for review: ${config.siteUrl}/admin/#tours`,
+    });
+  },
+
+  // Awaited so the dashboard can tell the admin whether the reply was really sent.
+  async messageReply(msg, replyBody, staff) {
+    const quoted = String(msg.body).split('\n').map((l) => `> ${l}`).join('\n');
+    await sendMail({
+      to: msg.email,
+      replyTo: staff.email,
+      subject: `Re: ${msg.subject}`,
+      html: layout(`Hello ${msg.name},`, `<div style="font-size:15px;line-height:1.6;white-space:pre-wrap">${esc(replyBody)}</div>${p(`<br>${esc(staff.name)}${staff.title ? `<br><span style="color:#666">${esc(staff.title)}</span>` : ''}`)}<blockquote style="border-left:4px solid #ddd;margin:18px 0 0;padding:8px 14px;color:#666;white-space:pre-wrap;font-size:13px">${esc(msg.body)}</blockquote>`),
+      text: `Hello ${msg.name},\n\n${replyBody}\n\n${staff.name}\n${c.name}\n\n${quoted}`,
     });
   },
 };

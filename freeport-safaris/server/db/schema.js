@@ -5,7 +5,7 @@ const tables = {
   tours: {
     columns: ['id', 'slug', 'title', 'country', 'destination', 'category', 'duration_days', 'price_usd',
       'summary', 'description', 'highlights', 'itinerary', 'includes', 'excludes', 'cover_image',
-      'gallery', 'featured', 'active', 'created_at', 'updated_at'],
+      'gallery', 'featured', 'active', 'owner_id', 'created_at', 'updated_at'],
     json: ['highlights', 'itinerary', 'includes', 'excludes', 'gallery'],
   },
   posts: {
@@ -24,10 +24,17 @@ const tables = {
     json: [],
   },
   messages: {
-    columns: ['id', 'name', 'email', 'phone', 'subject', 'type', 'body', 'is_read', 'created_at'],
+    columns: ['id', 'name', 'email', 'phone', 'subject', 'type', 'body', 'is_read', 'replies', 'created_at'],
+    json: ['replies'],
+  },
+  // Staff and partner operators. role: 'admin' | 'operator'. status: 'pending' | 'approved' | 'rejected' | 'suspended'.
+  admins: {
+    columns: ['id', 'email', 'name', 'role', 'status', 'title', 'company', 'phone', 'photo', 'bio', 'website',
+      'show_on_site', 'sort_order', 'password_hash', 'created_at', 'updated_at'],
     json: [],
   },
-  admins: { columns: ['id', 'email', 'name', 'role', 'password_hash', 'created_at'], json: [] },
+  // Key/value settings: 'site' (images and text) and 'email' (mail account).
+  settings: { columns: ['id', 'value', 'updated_at'], json: ['value'] },
 };
 
 function pick(table, data) {

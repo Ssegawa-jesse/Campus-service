@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Become a Partner Operator | Freeport Safaris East African Ltd</title>
+  <meta name="description" content="Tour operators can apply to partner with Freeport Safaris East African Ltd and list their tours on our website after approval.">
+  <meta property="og:title" content="Become a Partner Operator | Freeport Safaris East African Ltd">
+  <meta property="og:description" content="Tour operators can apply to partner with Freeport Safaris East African Ltd and list their tours on our website after approval.">
+  <meta property="og:image" content="/img/logo.webp">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="icon" href="/img/logo.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="operators">
+  <header id="site-header" style="display:contents"></header>
+  <main>
+    <section class="page-hero" data-banner="operators" style="background-image:url('/img/scenes/crater.svg')">
+      <div class="container">
+        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active" aria-current="page">Partner operators</li></ol></nav>
+        <h1>Become a partner operator</h1>
+        <p class="lead mb-0 opacity-75">List your tours with Freeport Safaris and reach more travellers.</p>
+      </div>
+    </section>
+    <section class="section bg-cream">
+      <div class="container">
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <div class="feature-box">
+              <h2 class="h4">How it works</h2>
+              <ol class="lh-lg ps-3 mb-4">
+                <li>Fill in the application form with your company details.</li>
+                <li>Our team reviews it. You'll get an email when it's <strong>approved</strong>.</li>
+                <li>Log in, add your photo or logo and your tour packages.</li>
+                <li>We review each tour, then publish it on the website.</li>
+                <li>You receive an email whenever someone books one of your tours.</li>
+              </ol>
+              <p class="small text-muted mb-1">Questions? Call or WhatsApp <a href="https://wa.me/256784857562" target="_blank" rel="noopener">+256 784 857562</a> or <a href="https://wa.me/256741141433" target="_blank" rel="noopener">+256 741 141433</a>.</p>
+              <p class="small mb-0">Already approved? <a href="/admin/login">Log in here</a>.</p>
+            </div>
+          </div>
+          <div class="col-lg-7">
+            <div class="feature-box">
+              <h2 class="h4 mb-3">Application form</h2>
+              <form id="opForm" class="row g-3" novalidate>
+                <div class="hp-field" aria-hidden="true"><label>Website <input name="website_hp" tabindex="-1" autocomplete="off"></label></div>
+                <div class="col-md-6"><label class="form-label" for="opCompany">Company name *</label><input class="form-control" id="opCompany" name="company" required maxlength="150" autocomplete="organization"><div class="invalid-feedback">Please enter your company name.</div></div>
+                <div class="col-md-6"><label class="form-label" for="opName">Contact person *</label><input class="form-control" id="opName" name="name" required maxlength="120" autocomplete="name"><div class="invalid-feedback">Please enter your name.</div></div>
+                <div class="col-md-6"><label class="form-label" for="opEmail">Email *</label><input class="form-control" type="email" id="opEmail" name="email" required maxlength="200" autocomplete="email"><div class="invalid-feedback">Please enter a valid email.</div></div>
+                <div class="col-md-6"><label class="form-label" for="opPhone">Phone / WhatsApp *</label><input class="form-control" type="tel" id="opPhone" name="phone" required maxlength="40" autocomplete="tel"><div class="invalid-feedback">Please enter a phone number.</div></div>
+                <div class="col-12"><label class="form-label" for="opWeb">Website or social media page</label><input class="form-control" id="opWeb" name="website" maxlength="200" placeholder="https://"></div>
+                <div class="col-12"><label class="form-label" for="opBio">About your company</label><textarea class="form-control" id="opBio" name="bio" rows="4" maxlength="1000" placeholder="Licences, years of experience, destinations and the tours you offer…"></textarea></div>
+                <div class="col-md-6"><label class="form-label" for="opPw">Choose a password *</label><input class="form-control" type="password" id="opPw" name="password" required minlength="10" autocomplete="new-password"><div class="form-text">At least 10 characters.</div><div class="invalid-feedback">At least 10 characters.</div></div>
+                <div class="col-md-6"><label class="form-label" for="opPw2">Confirm password *</label><input class="form-control" type="password" id="opPw2" required minlength="10" autocomplete="new-password"><div class="invalid-feedback">Passwords must match.</div></div>
+                <div class="col-12 form-check ms-1"><input class="form-check-input" type="checkbox" id="opAgree" required><label class="form-check-label small" for="opAgree">I confirm my company is a legally registered tour operator and the details above are correct. *</label></div>
+                <div class="col-12"><button class="btn btn-terra btn-lg" type="submit"><i class="bi bi-send me-1"></i>Submit application</button></div>
+              </form>
+              <div class="alert alert-success mt-3 d-none" id="opSuccess" role="status"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/site.js"></script>
+  <script src="/js/operators.js"></script>
+</body>
+</html>

@@ -101,7 +101,7 @@
       </div></div>
       <nav class="navbar navbar-expand-lg site-nav sticky-top py-2"><div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" href="/">
-          <img src="/img/logo.webp" alt="Freeport Safaris logo" width="58" height="58">
+          <img class="site-logo" src="/img/logo.webp" alt="Freeport Safaris logo" width="58" height="58">
           <span class="brand-text"><strong>Freeport Safaris</strong><small>East African Ltd</small></span>
         </a>
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
@@ -123,7 +123,7 @@
     el.innerHTML = `<div class="container">
       <div class="row g-4 pb-4">
         <div class="col-lg-4">
-          <img src="/img/logo.webp" alt="Freeport Safaris logo" class="footer-logo mb-3" width="84" height="84">
+          <img src="/img/logo.webp" alt="Freeport Safaris logo" class="footer-logo site-logo mb-3" width="84" height="84">
           <h5>${COMPANY.name}</h5>
           <p class="small">Tailor-made gorilla treks, wildlife safaris and cultural adventures across East Africa, planned by a local team who love what they do.</p>
           <div class="social">
@@ -136,6 +136,7 @@
           <ul class="list-unstyled small lh-lg">
             <li><a href="/tours.html">Tours &amp; Packages</a></li><li><a href="/blog.html">Daily Travel Blog</a></li>
             <li><a href="/#gallery">Photo Gallery</a></li><li><a href="/#reviews">Client Reviews</a></li><li><a href="/contact.html">Custom Trip Request</a></li>
+            <li><a href="/operators.html">Become a Partner Operator</a></li>
           </ul>
         </div>
         <div class="col-6 col-lg-2">
@@ -158,7 +159,7 @@
       </div>
       <div class="bottom py-3 d-flex flex-column flex-md-row justify-content-between gap-2">
         <span>&copy; ${new Date().getFullYear()} ${COMPANY.name}. All rights reserved.</span>
-        <span><a href="/admin/login">Staff login</a></span>
+        <span><a href="/operators.html">Partner operators</a> &middot; <a href="/admin/login">Staff &amp; operator login</a></span>
       </div></div>`;
   }
 
@@ -266,6 +267,7 @@
         <div class="small fw-bold px-2 pb-1 text-muted">Chat with us on WhatsApp</div>
         ${COMPANY.phones.map((p) => `<a role="menuitem" href="https://wa.me/${p.wa}?text=${encodeURIComponent('Hello Freeport Safaris! I would like to plan a safari.')}" target="_blank" rel="noopener"><i class="bi bi-whatsapp fs-4 text-success"></i><span><strong>${p.label}</strong><br><small class="text-muted">Usually replies within minutes</small></span></a>`).join('')}
       </div>
+      <button class="float-btn msg" id="msgBtn" aria-label="Send us a message" title="Send us a message"><i class="bi bi-envelope-paper-heart"></i></button>
       <button class="float-btn wa" id="waBtn" aria-label="Chat on WhatsApp" aria-expanded="false" aria-controls="waMenu"><i class="bi bi-whatsapp"></i></button>
       <button class="float-btn ai" id="aiBtn" aria-label="Open Freeport AI assistant" aria-expanded="false" aria-controls="aiPanel"><i class="bi bi-stars"></i><span class="pulse"></span></button>`;
     document.body.appendChild(stack);
@@ -295,6 +297,9 @@
         </form>
       </div>`;
     document.body.appendChild(panel);
+
+    renderQuickMessage();
+    document.getElementById('msgBtn').addEventListener('click', () => bootstrap.Modal.getOrCreateInstance('#quickMsg').show());
 
     const waBtn = document.getElementById('waBtn');
     const waMenu = document.getElementById('waMenu');
@@ -378,12 +383,51 @@
     });
   }
 
+  /* ---------- quick message (every page) ---------- */
+  function renderQuickMessage() {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `<div class="modal fade" id="quickMsg" tabindex="-1" aria-labelledby="quickMsgTitle" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header"><h2 class="modal-title h5" id="quickMsgTitle"><i class="bi bi-envelope-paper-heart text-terra me-2"></i>Send us a message</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+      <div class="modal-body">
+        <p class="small text-muted">Ask anything about tours, prices or dates. Our team replies by email, usually within a few hours.</p>
+        <form id="quickMsgForm" class="row g-3" novalidate>
+          <div class="hp-field" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+          <div class="col-sm-6"><label class="form-label" for="qmName">Your name *</label><input class="form-control" id="qmName" name="name" required maxlength="120" autocomplete="name"></div>
+          <div class="col-sm-6"><label class="form-label" for="qmEmail">Email *</label><input class="form-control" type="email" id="qmEmail" name="email" required maxlength="200" autocomplete="email"></div>
+          <div class="col-12"><label class="form-label" for="qmPhone">Phone / WhatsApp</label><input class="form-control" type="tel" id="qmPhone" name="phone" maxlength="40" autocomplete="tel"></div>
+          <div class="col-12"><label class="form-label" for="qmBody">Message *</label><textarea class="form-control" id="qmBody" name="body" rows="4" required maxlength="5000"></textarea></div>
+          <div class="col-12"><button class="btn btn-terra w-100" type="submit"><i class="bi bi-send me-1"></i>Send message</button></div>
+        </form>
+      </div></div></div></div>`;
+    document.body.appendChild(wrap.firstElementChild);
+    document.getElementById('quickMsgForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = await submitForm(e.target, '/api/messages', { subject: `Website message from ${e.target.name.value}` });
+      if (data) { bootstrap.Modal.getInstance('#quickMsg').hide(); toast(data.message); }
+    });
+  }
+
+  /* ---------- editable images & text from the dashboard ---------- */
+  const sitePromise = api('/api/site').catch(() => null);
+  async function applySite() {
+    const data = await sitePromise;
+    if (!data) return;
+    const s = data.settings || {};
+    if (s.logo) document.querySelectorAll('img.site-logo').forEach((img) => { img.src = s.logo; });
+    document.querySelectorAll('[data-banner]').forEach((el) => {
+      const url = s[`banner_${el.dataset.banner}`];
+      if (url && !el.dataset.locked) el.style.backgroundImage = `url('${String(url).replace(/'/g, '%27')}')`;
+    });
+    document.querySelectorAll('[data-site-text]').forEach((el) => { const t = s[el.dataset.siteText]; if (t) el.textContent = t; });
+  }
+
   /* ---------- boot ---------- */
   document.addEventListener('DOMContentLoaded', () => {
     renderHeader();
     renderFooter();
     renderFloating();
+    applySite();
   });
 
-  window.FS = { COMPANY, esc, money, fmtDate, qs, api, toast, submitForm, stars, tourCard, openBooking, getTours, today };
+  window.FS = { sitePromise, COMPANY, esc, money, fmtDate, qs, api, toast, submitForm, stars, tourCard, openBooking, getTours, today };
 })();

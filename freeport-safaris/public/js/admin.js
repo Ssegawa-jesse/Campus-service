@@ -2,7 +2,10 @@
 (() => {
   'use strict';
   const token = localStorage.getItem('fs-admin-token');
-  const me = JSON.parse(localStorage.getItem('fs-admin') || '{}');
+  let me = {};
+  try { me = JSON.parse(localStorage.getItem('fs-admin') || '{}') || {}; } catch { me = {}; }
+  const isAdmin = () => me.role !== 'operator';
+  const initials = (n) => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = (d) => (d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '');
   const fmtDay = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
@@ -39,19 +42,26 @@
   }
   const run = async (fn, okMsg) => { try { const r = await fn(); if (okMsg) toast(okMsg); return r; } catch (e) { toast(e.message, 'error'); return null; } };
 
-  document.getElementById('whoami').innerHTML = `Signed in as <strong>${esc(me.name || me.email || 'admin')}</strong>${me.role ? ` · ${esc(me.role)}` : ''}`;
+  function applyRole() {
+    document.body.classList.toggle('role-operator', !isAdmin());
+    document.getElementById('whoami').innerHTML = `Signed in as <strong>${esc(me.name || me.email || '')}</strong> · ${isAdmin() ? (esc(me.title) || 'Administrator') : `Partner operator${me.company ? ` (${esc(me.company)})` : ''}`}`;
+    document.querySelector('.label-tours').textContent = isAdmin() ? 'Tour packages' : 'My tours';
+  }
+  applyRole();
   document.getElementById('logout').addEventListener('click', (e) => { e.preventDefault(); logout(); });
   document.getElementById('burger').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
 
   /* ---------- tabs ---------- */
-  const titles = { overview: 'Overview', bookings: 'Bookings manager', tours: 'Tour package manager', blog: 'Daily blog & photo uploader', moderation: 'Comments & reviews moderation', messages: 'Messages inbox', account: 'Account' };
+  const titles = { overview: 'Overview', bookings: 'Bookings manager', tours: 'Tour package manager', blog: 'Daily blog & photo uploader', moderation: 'Comments & reviews moderation', messages: 'Messages inbox', people: 'Partner operators & staff', site: 'Website images & text', email: 'Email settings', account: 'My profile' };
+  const adminTabs = ['blog', 'moderation', 'messages', 'people', 'site', 'email'];
   const loaders = {};
   function showTab() {
     const tab = (location.hash || '#overview').slice(1);
-    const key = titles[tab] ? tab : 'overview';
+    let key = titles[tab] ? tab : 'overview';
+    if (!isAdmin() && adminTabs.includes(key)) key = 'overview';
     document.querySelectorAll('[data-section]').forEach((s) => s.classList.toggle('d-none', s.dataset.section !== key));
     document.querySelectorAll('[data-tab]').forEach((a) => a.classList.toggle('active', a.dataset.tab === key));
-    document.getElementById('tabTitle').textContent = titles[key];
+    document.getElementById('tabTitle').textContent = key === 'tours' && !isAdmin() ? 'My tours' : titles[key];
     document.getElementById('sidebar').classList.remove('open');
     loaders[key]?.();
   }
@@ -62,10 +72,14 @@
     if (!s) return null;
     const set = (id, n) => { document.getElementById(id).textContent = n || ''; };
     set('bBookings', s.pendingBookings);
+    if (s.role === 'operator') return s;
     set('bModeration', s.pendingComments + s.pendingReviews);
     set('bMessages', s.unread);
     set('cPending', s.pendingComments);
     set('rPending', s.pendingReviews);
+    set('bPeople', s.pendingOperators);
+    set('bTours', s.toursToReview);
+    set('bEmail', s.mailMode === 'console' || s.mailError ? '!' : '');
     return s;
   }
 
@@ -74,8 +88,21 @@
   /* ---------- overview ---------- */
   loaders.overview = async () => {
     const s = await refreshBadges();
-    if (s) {
-      const card = (n, l, icon, href) => `<div class="col-6 col-xl-3"><a href="${href}" class="text-decoration-none"><div class="stat-card"><i class="bi ${icon} text-terra fs-4"></i><div class="num mt-2">${n}</div><div class="lbl">${l}</div></div></a></div>`;
+    const card = (n, l, icon, href) => `<div class="col-6 col-xl-3"><a href="${href}" class="text-decoration-none"><div class="stat-card"><i class="bi ${icon} text-terra fs-4"></i><div class="num mt-2">${n}</div><div class="lbl">${l}</div></div></a></div>`;
+    const alerts = [];
+    if (s?.role === 'operator') {
+      document.getElementById('stats').innerHTML = card(s.tours, 'My tours', 'bi-map', '#tours') + card(s.liveTours, 'Live on the website', 'bi-globe2', '#tours') +
+        card(s.bookings, 'Bookings on my tours', 'bi-calendar-check', '#bookings') + card(s.pendingBookings, 'Waiting for confirmation', 'bi-hourglass-split', '#bookings');
+      if (!me.photo) alerts.push(['info', 'bi-camera', 'Add your photo or company logo so travellers recognise you.', '#account', 'Edit my profile']);
+      if (!s.tours) alerts.push(['info', 'bi-plus-circle', 'Add your first tour package. Our team reviews it and then publishes it on the website.', '#tours', 'Add a tour']);
+    } else if (s) {
+      if (s.mailMode === 'console') alerts.push(['danger', 'bi-envelope-x', '<strong>Emails are not being sent.</strong> Clients will not receive booking confirmations until you connect an email account.', '#email', 'Set up email']);
+      else if (s.mailError) alerts.push(['warning', 'bi-exclamation-triangle', `<strong>The last email failed:</strong> ${esc(s.mailError)}`, '#email', 'Check email settings']);
+      if (s.pendingOperators) alerts.push(['warning', 'bi-people', `${s.pendingOperators} partner operator application(s) waiting for your approval.`, '#people', 'Review']);
+      if (s.toursToReview) alerts.push(['warning', 'bi-map', `${s.toursToReview} operator tour(s) waiting to be reviewed and published.`, '#tours', 'Review tours']);
+    }
+    document.getElementById('alerts').innerHTML = alerts.map(([t, i, msg, href, btn]) => `<div class="alert alert-${t} d-flex flex-wrap align-items-center gap-2 justify-content-between"><span><i class="bi ${i} me-2"></i>${msg}</span><a class="btn btn-sm btn-${t === 'info' ? 'primary' : t} text-nowrap" href="${href}">${btn}</a></div>`).join('');
+    if (s && s.role !== 'operator') {
       document.getElementById('stats').innerHTML = card(s.pendingBookings, 'Pending bookings', 'bi-hourglass-split', '#bookings') + card(s.bookings, 'Total bookings', 'bi-calendar-check', '#bookings') +
         card(s.pendingComments + s.pendingReviews, 'Awaiting approval', 'bi-chat-square-heart', '#moderation') + card(s.unread, 'Unread messages', 'bi-envelope', '#messages');
     }
@@ -102,13 +129,13 @@
       <td class="text-nowrap">${fmtDay(b.travel_date)}</td>
       <td class="text-nowrap">${b.adults} adult${b.adults === 1 ? '' : 's'}${b.children ? `, ${b.children} child${b.children === 1 ? '' : 'ren'}` : ''}</td>
       <td>${statusBadge(b.status)}</td>
-      <td class="text-end text-nowrap">
+      <td class="text-end text-nowrap">${!isAdmin() ? '<span class="small text-muted">Confirmed by Freeport</span>' : `
         <div class="btn-group btn-group-sm" role="group" aria-label="Set status">
           <button class="btn btn-outline-warning" data-bstatus="Pending" data-id="${b.id}" ${b.status === 'Pending' ? 'disabled' : ''}>Pending</button>
           <button class="btn btn-outline-success" data-bstatus="Confirmed" data-id="${b.id}" ${b.status === 'Confirmed' ? 'disabled' : ''}>Confirm</button>
           <button class="btn btn-outline-danger" data-bstatus="Cancelled" data-id="${b.id}" ${b.status === 'Cancelled' ? 'disabled' : ''}>Cancel</button>
         </div>
-        <button class="btn btn-sm btn-link text-danger" data-bdelete="${b.id}" aria-label="Delete booking"><i class="bi bi-trash"></i></button>
+        <button class="btn btn-sm btn-link text-danger" data-bdelete="${b.id}" aria-label="Delete booking"><i class="bi bi-trash"></i></button>`}
       </td></tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No bookings found.</td></tr>';
   }
   loaders.bookings = async () => { bookings = (await run(() => api('/bookings'))) || []; renderBookings(); refreshBadges(); };
@@ -142,14 +169,15 @@
   });
 
   /* ---------- image uploader (shared by tours and posts) ---------- */
-  const images = { tour: [], post: [] };
-  const coverIdx = { tour: 0, post: 0 };
+  const images = { tour: [], post: [], hero: [] };
+  const coverIdx = { tour: 0, post: 0, hero: 0 };
+  const previewBox = { tour: 'tourImages', post: 'postImages', hero: 'heroImages' };
   function renderImages(kind) {
-    const box = document.getElementById(kind === 'tour' ? 'tourImages' : 'postImages');
+    const box = document.getElementById(previewBox[kind]);
     box.innerHTML = images[kind].map((src, i) => `<div class="item ${i === coverIdx[kind] ? 'cover' : ''}">
       <img src="${esc(src)}" alt="Photo ${i + 1}">
       <button type="button" class="btn btn-danger" data-remove="${i}" aria-label="Remove photo">&times;</button>
-      ${i === coverIdx[kind] ? '<span class="badge bg-warning text-dark cover-tag">Cover</span>' : `<button type="button" class="btn btn-light cover-tag badge text-dark border" data-cover="${i}" style="position:absolute;width:auto;height:auto;top:auto;right:auto;border-radius:4px">★ Cover</button>`}
+      ${i === coverIdx[kind] ? `<span class="badge bg-warning text-dark cover-tag">${kind === 'hero' ? 'First' : 'Cover'}</span>` : `<button type="button" class="btn btn-light cover-tag badge text-dark border" data-cover="${i}" style="position:absolute;width:auto;height:auto;top:auto;right:auto;border-radius:4px">★ ${kind === 'hero' ? 'Show first' : 'Cover'}</button>`}
     </div>`).join('');
     box.onclick = (e) => {
       const r = e.target.closest('[data-remove]');
@@ -185,6 +213,13 @@
     zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
     zone.addEventListener('drop', (e) => { e.preventDefault(); zone.classList.remove('drag'); uploadFiles(kind, e.dataTransfer.files); });
   });
+  async function uploadOne(file) {
+    if (!file || !file.type.startsWith('image/')) throw new Error('Please choose an image file.');
+    const fd = new FormData();
+    fd.append('images', file);
+    const { urls } = await api('/upload', { method: 'POST', form: fd });
+    return urls[0];
+  }
   const orderedImages = (kind) => {
     const list = images[kind].slice();
     if (coverIdx[kind] > 0 && coverIdx[kind] < list.length) list.unshift(list.splice(coverIdx[kind], 1)[0]);
@@ -195,13 +230,15 @@
   let tours = [];
   const tourModal = () => bootstrap.Modal.getOrCreateInstance('#tourModal');
   loaders.tours = async () => {
+    if (!isAdmin()) document.getElementById('toursHelp').textContent = 'Add and edit your tour packages. Each new tour or change is reviewed by Freeport Safaris before it appears on the website.';
     tours = (await run(() => api('/tours'))) || [];
     document.getElementById('tourRows').innerHTML = tours.map((t) => `<tr>
       <td><img class="thumb" src="${esc(t.cover_image)}" alt=""></td>
       <td><strong>${esc(t.title)}</strong>${t.featured ? ' <span class="badge bg-warning text-dark">Featured</span>' : ''}<br><small class="text-muted">${esc(t.destination)} · ${esc(t.category)}</small></td>
       <td>${esc(t.country)}</td><td>${t.duration_days}</td><td>${money(t.price_usd)}</td>
-      <td>${t.active ? '<span class="badge bg-success">Published</span>' : '<span class="badge bg-secondary">Hidden</span>'}</td>
-      <td class="text-end text-nowrap"><a class="btn btn-sm btn-link" href="/tours.html?tour=${encodeURIComponent(t.slug)}" target="_blank" rel="noopener" aria-label="View"><i class="bi bi-eye"></i></a>
+      <td>${t.active ? '<span class="badge bg-success">Published</span>' : t.owner_id ? '<span class="badge bg-warning text-dark">Waiting for approval</span>' : '<span class="badge bg-secondary">Hidden</span>'}${t.owner_name && isAdmin() ? `<br><small class="text-muted">by ${esc(t.owner_name)}</small>` : ''}</td>
+      <td class="text-end text-nowrap">${isAdmin() && !t.active ? `<button class="btn btn-sm btn-success" data-tpublish="${t.id}"><i class="bi bi-check-lg"></i> Publish</button>` : ''}
+        ${t.active ? `<a class="btn btn-sm btn-link" href="/tours.html?tour=${encodeURIComponent(t.slug)}" target="_blank" rel="noopener" aria-label="View"><i class="bi bi-eye"></i></a>` : ''}
         <button class="btn btn-sm btn-outline-green" data-tedit="${t.id}">Edit</button>
         <button class="btn btn-sm btn-link text-danger" data-tdelete="${t.id}" aria-label="Delete tour"><i class="bi bi-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No tours yet.</td></tr>';
   };
@@ -228,6 +265,12 @@
   document.getElementById('tourRows').addEventListener('click', async (e) => {
     const ed = e.target.closest('[data-tedit]');
     if (ed) openTour(tours.find((t) => t.id === ed.dataset.tedit));
+    const pub = e.target.closest('[data-tpublish]');
+    if (pub) {
+      const t = tours.find((x) => x.id === pub.dataset.tpublish);
+      const r = await run(() => api(`/tours/${t.id}`, { method: 'PUT', body: { ...t, active: true } }), 'Tour published on the website.');
+      if (r) { loaders.tours(); refreshBadges(); }
+    }
     const del = e.target.closest('[data-tdelete]');
     if (del && confirm('Delete this tour package? This cannot be undone.')) { await run(() => api(`/tours/${del.dataset.tdelete}`, { method: 'DELETE' }), 'Tour deleted.'); loaders.tours(); }
   });
@@ -243,7 +286,7 @@
       cover_image: imgs[0] || '', gallery: imgs, featured: f.featured.checked, active: f.active.checked,
     };
     const id = f.id.value;
-    const r = await run(() => api(id ? `/tours/${id}` : '/tours', { method: id ? 'PUT' : 'POST', body }), 'Tour saved.');
+    const r = await run(() => api(id ? `/tours/${id}` : '/tours', { method: id ? 'PUT' : 'POST', body }), isAdmin() ? 'Tour saved.' : 'Tour saved and sent to Freeport Safaris for review.');
     if (r) { tourModal().hide(); loaders.tours(); }
   });
 
@@ -346,16 +389,18 @@
   });
 
   /* ---------- messages ---------- */
+  let msgs = [];
   loaders.messages = async () => {
-    const msgs = (await run(() => api('/messages'))) || [];
+    msgs = (await run(() => api('/messages'))) || [];
     const typeLabel = { general: 'General enquiry', custom_trip: 'Custom trip request', assistant: 'Freeport AI chat' };
     document.getElementById('msgList').innerHTML = msgs.map((m) => `<div class="mod-item msg-item bg-white ${m.is_read ? '' : 'unread'}">
       <div class="d-flex justify-content-between flex-wrap gap-2"><div><strong>${esc(m.subject)}</strong> <span class="badge bg-light text-dark border">${typeLabel[m.type] || esc(m.type)}</span><br>
         <small>${esc(m.name)} · <a href="mailto:${esc(m.email)}">${esc(m.email)}</a>${m.phone ? ` · <a href="tel:${esc(m.phone)}">${esc(m.phone)}</a>` : ''}</small></div>
         <small class="text-muted">${fmt(m.created_at)}</small></div>
       <details class="mt-2" ${m.is_read ? '' : 'open'}><summary class="small text-muted">Message</summary><p class="mt-2 mb-2" style="white-space:pre-wrap">${esc(m.body)}</p></details>
+      ${(m.replies || []).map((r) => `<div class="reply-item mb-2"><div class="small text-muted"><i class="bi bi-reply-fill me-1"></i>Replied by ${esc(r.by)} · ${fmt(r.at)}</div><div style="white-space:pre-wrap">${esc(r.body)}</div></div>`).join('')}
       <div class="d-flex gap-2 flex-wrap">
-        <a class="btn btn-sm btn-terra" href="mailto:${esc(m.email)}?subject=${encodeURIComponent('Re: ' + m.subject)}"><i class="bi bi-reply me-1"></i>Reply by email</a>
+        <button class="btn btn-sm btn-terra" data-reply="${m.id}"><i class="bi bi-reply me-1"></i>Reply</button>
         ${m.phone ? `<a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="https://wa.me/${String(m.phone).replace(/[^\d]/g, '').replace(/^0/, '256')}"><i class="bi bi-whatsapp me-1"></i>WhatsApp</a>` : ''}
         <button class="btn btn-sm btn-outline-secondary" data-read="${m.id}" data-val="${!m.is_read}">${m.is_read ? 'Mark unread' : 'Mark as read'}</button>
         <button class="btn btn-sm btn-outline-danger" data-msgdel="${m.id}"><i class="bi bi-trash"></i></button>
@@ -363,6 +408,18 @@
     refreshBadges();
   };
   document.getElementById('msgList').addEventListener('click', async (e) => {
+    const rp = e.target.closest('[data-reply]');
+    if (rp) {
+      const m = msgs.find((x) => x.id === rp.dataset.reply);
+      const f = document.getElementById('replyForm');
+      f.reset();
+      f.id.value = m.id;
+      document.getElementById('replyTitle').textContent = `Reply: ${m.subject}`;
+      document.getElementById('replyTo').innerHTML = `To <strong>${esc(m.name)}</strong> &lt;${esc(m.email)}&gt;`;
+      document.getElementById('replyQuote').textContent = m.body;
+      bootstrap.Modal.getOrCreateInstance('#replyModal').show();
+      return;
+    }
     const r = e.target.closest('[data-read]');
     const d = e.target.closest('[data-msgdel]');
     if (r) await run(() => api(`/messages/${r.dataset.read}/read`, { method: 'PATCH', body: { is_read: r.dataset.val === 'true' } }));
@@ -371,7 +428,236 @@
     loaders.messages();
   });
 
-  /* ---------- account ---------- */
+  document.getElementById('replyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (!f.checkValidity()) { f.classList.add('was-validated'); return; }
+    const btn = f.querySelector('[type=submit]');
+    btn.disabled = true;
+    const r = await run(() => api(`/messages/${f.id.value}/reply`, { method: 'POST', body: { body: f.body.value } }), 'Reply sent by email.');
+    btn.disabled = false;
+    if (r) { bootstrap.Modal.getInstance('#replyModal').hide(); loaders.messages(); }
+  });
+
+  /* ---------- operators & staff ---------- */
+  let people = [];
+  let peopleStatus = 'pending';
+  const statusPill = { pending: 'bg-warning text-dark', approved: 'bg-success', rejected: 'bg-secondary', suspended: 'bg-danger' };
+  loaders.people = async () => {
+    people = (await run(() => api('/users'))) || [];
+    const list = people.filter((u) => !peopleStatus || (peopleStatus === 'other' ? ['rejected', 'suspended'].includes(u.status) : u.status === peopleStatus));
+    document.getElementById('peopleList').innerHTML = list.map((u) => {
+      const self = u.id === me.id;
+      const actions = [];
+      if (u.status !== 'approved') actions.push(`<button class="btn btn-sm btn-success" data-pstat="approved" data-id="${u.id}"><i class="bi bi-check-lg me-1"></i>Approve</button>`);
+      if (u.status === 'pending') actions.push(`<button class="btn btn-sm btn-outline-secondary" data-pstat="rejected" data-id="${u.id}">Reject</button>`);
+      if (u.status === 'approved' && !self) actions.push(`<button class="btn btn-sm btn-outline-danger" data-pstat="suspended" data-id="${u.id}">Suspend</button>`);
+      if (u.status === 'approved') actions.push(`<div class="form-check form-switch d-inline-flex align-items-center gap-2 ms-1"><input class="form-check-input" type="checkbox" id="sos${u.id}" data-pshow="${u.id}" ${u.show_on_site ? 'checked' : ''}><label class="form-check-label small" for="sos${u.id}">Show on website</label></div>`);
+      if (!self) actions.push(`<select class="form-select form-select-sm w-auto" data-prole="${u.id}" aria-label="Account type"><option value="operator" ${u.role === 'operator' ? 'selected' : ''}>Partner operator</option><option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Administrator</option></select>`);
+      if (!self) actions.push(`<button class="btn btn-sm btn-link text-danger" data-pdel="${u.id}" aria-label="Delete account"><i class="bi bi-trash"></i></button>`);
+      return `<div class="mod-item bg-white ${u.status === 'pending' ? 'pending' : u.status === 'approved' ? 'approved' : ''}">
+        <div class="d-flex gap-3 flex-wrap">
+          <div class="person-photo">${u.photo ? `<img src="${esc(u.photo)}" alt="">` : esc(initials(u.company || u.name))}</div>
+          <div class="flex-grow-1" style="min-width:220px">
+            <div class="d-flex flex-wrap gap-2 align-items-center"><strong>${esc(u.company || u.name)}</strong>
+              <span class="badge ${statusPill[u.status] || 'bg-secondary'}">${esc(u.status)}</span>
+              <span class="badge bg-light text-dark border">${u.role === 'admin' ? 'Administrator' : 'Partner operator'}</span>${self ? '<span class="badge bg-info text-dark">You</span>' : ''}</div>
+            <div class="small">${u.company ? `${esc(u.name)} · ` : ''}<a href="mailto:${esc(u.email)}">${esc(u.email)}</a>${u.phone ? ` · ${esc(u.phone)}` : ''}${/^https?:\/\//.test(u.website || '') ? ` · <a href="${esc(u.website)}" target="_blank" rel="noopener nofollow">website</a>` : ''}</div>
+            <div class="small text-muted">Joined ${fmtDay(u.created_at)}${u.role === 'operator' ? ` · ${u.tour_count} tour(s)` : ''}</div>
+            ${u.bio ? `<p class="small mb-0 mt-2" style="white-space:pre-wrap">${esc(u.bio)}</p>` : ''}
+          </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap align-items-center mt-3">${actions.join('')}</div>
+      </div>`;
+    }).join('') || `<div class="panel text-center text-muted">${peopleStatus === 'pending' ? 'No applications waiting. 🎉 Operators apply at <a href="/operators.html" target="_blank">/operators.html</a>.' : 'Nobody here.'}</div>`;
+    refreshBadges();
+  };
+  document.getElementById('peopleFilter').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pstatus]');
+    if (!b) return;
+    peopleStatus = b.dataset.pstatus;
+    document.querySelectorAll('#peopleFilter .btn').forEach((x) => x.classList.toggle('active', x === b));
+    loaders.people();
+  });
+  const peopleList = document.getElementById('peopleList');
+  peopleList.addEventListener('click', async (e) => {
+    const st = e.target.closest('[data-pstat]');
+    const del = e.target.closest('[data-pdel]');
+    if (st) {
+      const label = { approved: 'Approved. They have been emailed and can now log in.', rejected: 'Application rejected. They have been emailed.', suspended: 'Account suspended.' }[st.dataset.pstat];
+      if (st.dataset.pstat === 'suspended' && !confirm('Suspend this account? They will be logged out straight away.')) return;
+      await run(() => api(`/users/${st.dataset.id}`, { method: 'PATCH', body: { status: st.dataset.pstat } }), label);
+      loaders.people();
+    } else if (del && confirm('Delete this account permanently? Their tours will be hidden, not deleted.')) {
+      await run(() => api(`/users/${del.dataset.pdel}`, { method: 'DELETE' }), 'Account deleted.');
+      loaders.people();
+    }
+  });
+  peopleList.addEventListener('change', async (e) => {
+    const sh = e.target.closest('[data-pshow]');
+    const rl = e.target.closest('[data-prole]');
+    if (sh) await run(() => api(`/users/${sh.dataset.pshow}`, { method: 'PATCH', body: { show_on_site: sh.checked } }), sh.checked ? 'Now shown on the website.' : 'Hidden from the website.');
+    if (rl && confirm(rl.value === 'admin' ? 'Give this person full administrator access?' : 'Change this person to a partner operator (own tours only)?')) {
+      await run(() => api(`/users/${rl.dataset.prole}`, { method: 'PATCH', body: { role: rl.value } }), 'Account type changed.');
+    }
+    if (rl) loaders.people();
+  });
+  document.getElementById('addPerson').addEventListener('click', () => {
+    const f = document.getElementById('personForm');
+    f.reset();
+    f.classList.remove('was-validated');
+    bootstrap.Modal.getOrCreateInstance('#personModal').show();
+  });
+  document.getElementById('personForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (!f.checkValidity()) { f.classList.add('was-validated'); return; }
+    const body = Object.fromEntries(new FormData(f).entries());
+    const r = await run(() => api('/users', { method: 'POST', body }), 'Account created. Share the email and temporary password with them.');
+    if (r) { bootstrap.Modal.getInstance('#personModal').hide(); peopleStatus = 'approved'; document.querySelector('[data-pstatus="approved"]').click(); }
+  });
+
+  /* ---------- website images & text ---------- */
+  const singles = {};
+  function renderPick(el) {
+    const key = el.dataset.key;
+    el.innerHTML = `<img src="${esc(singles[key] || '')}" alt=""><span class="edit"><i class="bi bi-pencil"></i> Change</span><span class="cap">${esc(el.dataset.label)}</span><input type="file" accept="image/*" hidden>`;
+  }
+  document.querySelectorAll('.img-pick').forEach((el) => {
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', `Change ${el.dataset.label} picture`);
+    el.addEventListener('click', (e) => { if (e.target.tagName !== 'INPUT') el.querySelector('input').click(); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.querySelector('input').click(); } });
+    el.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      el.style.opacity = 0.5;
+      const url = await run(() => uploadOne(file), `${el.dataset.label} picture uploaded. Press "Save website changes" to publish it.`);
+      el.style.opacity = 1;
+      if (url) { singles[el.dataset.key] = url; renderPick(el); }
+    });
+  });
+  loaders.site = async () => {
+    const s = await run(() => api('/settings/site'));
+    if (!s) return;
+    const f = document.getElementById('siteForm');
+    ['hero_eyebrow', 'hero_title', 'hero_subtitle', 'cta_title', 'cta_text'].forEach((k) => { f[k].value = s[k] || ''; });
+    images.hero = [...(s.hero_images || [])];
+    coverIdx.hero = 0;
+    renderImages('hero');
+    document.querySelectorAll('.img-pick').forEach((el) => { singles[el.dataset.key] = s[el.dataset.key]; renderPick(el); });
+  };
+  document.getElementById('siteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const body = { hero_images: orderedImages('hero'), ...singles };
+    ['hero_eyebrow', 'hero_title', 'hero_subtitle', 'cta_title', 'cta_text'].forEach((k) => { body[k] = f[k].value; });
+    const r = await run(() => api('/settings/site', { method: 'PUT', body }), 'Website updated! Refresh the website to see the changes.');
+    if (r) loaders.site();
+  });
+
+  /* ---------- email settings ---------- */
+  function showEmailFields() {
+    const p = document.getElementById('eProvider').value;
+    document.querySelectorAll('.smtp-only').forEach((el) => el.classList.toggle('d-none', p !== 'smtp'));
+    document.querySelectorAll('.mail-user').forEach((el) => el.classList.toggle('d-none', p === 'resend'));
+    document.querySelectorAll('.resend-only').forEach((el) => el.classList.toggle('d-none', p !== 'resend'));
+    document.getElementById('passLabel').textContent = p === 'gmail' ? 'Gmail App Password' : 'Password';
+  }
+  document.getElementById('eProvider').addEventListener('change', showEmailFields);
+  function renderEmailStatus(st, cfg) {
+    const box = document.getElementById('emailStatus');
+    if (st.mode === 'console') {
+      box.innerHTML = `<div class="alert alert-danger mb-0"><i class="bi bi-envelope-x me-2"></i><strong>Emails are not being sent yet.</strong> Clients won't get booking confirmations until you fill this in and press Save.${cfg?.secret_lost ? '<br>The saved password could not be read (the server secret changed). Please type it again.' : ''}</div>`;
+    } else if (st.lastError) {
+      box.innerHTML = `<div class="alert alert-warning mb-0"><i class="bi bi-exclamation-triangle me-2"></i><strong>Last email failed</strong> (${fmt(st.lastErrorAt)}): ${esc(st.lastError)}</div>`;
+    } else {
+      box.innerHTML = `<div class="alert alert-success mb-0"><i class="bi bi-check-circle me-2"></i>Emails are sent from <strong>${esc(st.from)}</strong>.${st.lastSentAt ? ` Last sent ${fmt(st.lastSentAt)}.` : ' Press "Send test email" to check it works.'}</div>`;
+    }
+  }
+  loaders.email = async () => {
+    const cfg = await run(() => api('/settings/email'));
+    if (!cfg) return;
+    const f = document.getElementById('emailForm');
+    f.provider.value = cfg.provider === 'none' ? 'gmail' : (cfg.provider === 'smtp' && cfg.host === 'smtp.gmail.com' ? 'gmail' : cfg.provider);
+    f.host.value = cfg.host || '';
+    f.port.value = cfg.port || 465;
+    f.secure.checked = cfg.secure !== false;
+    f.user.value = cfg.user || me.email || '';
+    f.from.value = cfg.from && !cfg.from.includes('<') ? cfg.from : '';
+    f.from_name.value = cfg.from_name || 'Freeport Safaris';
+    f.pass.value = '';
+    f.resend_key.value = '';
+    document.getElementById('passHint').textContent = cfg.has_pass ? 'A password is saved. Leave blank to keep it.' : 'Not saved yet.';
+    document.getElementById('resendHint').textContent = cfg.has_resend_key ? 'A key is saved. Leave blank to keep it.' : '';
+    document.getElementById('testTo').value = me.email || '';
+    document.getElementById('alertEmails').textContent = (cfg.admin_emails || []).join(', ');
+    showEmailFields();
+    renderEmailStatus(cfg.status, cfg);
+  };
+  document.getElementById('emailForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const body = { provider: f.provider.value, host: f.host.value, port: f.port.value, secure: f.secure.checked, user: f.user.value, pass: f.pass.value, resend_key: f.resend_key.value, from: f.from.value, from_name: f.from_name.value };
+    if (body.provider !== 'resend' && (!body.user || (!body.pass && document.getElementById('passHint').textContent.startsWith('Not')))) {
+      toast('Enter the email address and its App Password.', 'error');
+      return;
+    }
+    const r = await run(() => api('/settings/email', { method: 'PUT', body }), 'Email settings saved. Now press "Send test email".');
+    if (r) { await loaders.email(); refreshBadges(); }
+  });
+  document.getElementById('sendTest').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Sending…';
+    try {
+      const r = await api('/settings/email/test', { method: 'POST', body: { to: document.getElementById('testTo').value } });
+      toast(r.message);
+    } catch (err) { toast(err.message, 'error'); }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="bi bi-send me-1"></i>Send test email';
+    const cfg = await api('/settings/email').catch(() => null);
+    if (cfg) renderEmailStatus(cfg.status, cfg);
+    refreshBadges();
+  });
+
+  /* ---------- my profile ---------- */
+  let profilePhoto = '';
+  function renderProfilePhoto() {
+    document.getElementById('profilePhoto').innerHTML = profilePhoto ? `<img src="${esc(profilePhoto)}" alt="My photo">` : esc(initials(me.name));
+  }
+  loaders.account = async () => {
+    const r = await run(() => api('/me'));
+    if (r) { me = r.user; localStorage.setItem('fs-admin', JSON.stringify(me)); applyRole(); }
+    const f = document.getElementById('profileForm');
+    ['name', 'title', 'company', 'phone', 'website', 'bio'].forEach((k) => { f[k].value = me[k] || ''; });
+    f.show_on_site.checked = !!me.show_on_site;
+    document.getElementById('prShowLabel').textContent = isAdmin() ? 'Show me in "Meet the team" on the website' : 'Show my company in "Partner operators" on the website';
+    profilePhoto = me.photo || '';
+    renderProfilePhoto();
+  };
+  const photoInput = document.getElementById('photoInput');
+  ['changePhoto', 'profilePhoto'].forEach((id) => document.getElementById(id).addEventListener('click', () => photoInput.click()));
+  document.getElementById('profilePhoto').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); photoInput.click(); } });
+  photoInput.addEventListener('change', async () => {
+    const file = photoInput.files?.[0];
+    photoInput.value = '';
+    if (!file) return;
+    const url = await run(() => uploadOne(file), 'Photo uploaded. Press "Save profile" to keep it.');
+    if (url) { profilePhoto = url; renderProfilePhoto(); }
+  });
+  document.getElementById('removePhoto').addEventListener('click', () => { profilePhoto = ''; renderProfilePhoto(); });
+  document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (!f.checkValidity()) { f.classList.add('was-validated'); return; }
+    const body = { photo: profilePhoto, show_on_site: f.show_on_site.checked };
+    ['name', 'title', 'company', 'phone', 'website', 'bio'].forEach((k) => { body[k] = f[k].value; });
+    const r = await run(() => api('/profile', { method: 'PUT', body }), 'Profile saved.');
+    if (r) { me = r.user; localStorage.setItem('fs-admin', JSON.stringify(me)); applyRole(); }
+  });
+
   document.getElementById('pwForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
@@ -379,6 +665,9 @@
     const r = await run(() => api('/password', { method: 'POST', body: { current: f.current.value, next: f.next.value } }), 'Password updated.');
     if (r) f.reset();
   });
+
+  // Refresh my account details (role, photo) from the server before showing the first page.
+  api('/me').then((r) => { me = r.user; localStorage.setItem('fs-admin', JSON.stringify(me)); applyRole(); showTab(); }).catch(() => {});
 
   showTab();
   refreshBadges();

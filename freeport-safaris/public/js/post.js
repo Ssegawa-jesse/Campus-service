@@ -14,6 +14,7 @@
     }
     document.title = `${p.title} | Freeport Safaris Blog`;
     document.querySelector('meta[name=description]').setAttribute('content', p.excerpt);
+    document.getElementById('postHero').dataset.locked = '1';
     document.getElementById('postHero').style.backgroundImage = `url('${p.cover_image.replace(/'/g, '%27')}')`;
     document.getElementById('crumbTitle').textContent = p.title;
     document.getElementById('postCat').textContent = p.category;
