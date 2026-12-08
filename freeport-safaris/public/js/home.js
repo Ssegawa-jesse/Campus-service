@@ -120,6 +120,8 @@
   // Safaris by type, popular destinations and deals.
   const TYPE_ICONS = { Luxury: 'bi-gem', Midrange: 'bi-house-heart', Budget: 'bi-piggy-bank', Family: 'bi-people', Honeymoon: 'bi-heart', 'Fly-in': 'bi-airplane', Birding: 'bi-feather' };
   document.getElementById('typeChips').innerHTML = FS.STYLES.map((t) => `<div class="col"><a class="type-chip" href="/tours.html?style=${t}"><i class="bi ${TYPE_ICONS[t] || 'bi-compass'}"></i>${t}</a></div>`).join('');
+  document.getElementById('homeActs').innerHTML = FS.ACTIVITIES.slice(0, 11).map((x) => FS.activityBadge(x).replace('/activities.html#', '/tours.html?activity=')).join('');
+
   async function loadDestinationsAndDeals() {
     const [site, tours] = await Promise.all([FS.sitePromise, api('/api/tours').catch(() => [])]);
     const s = site?.settings || {};

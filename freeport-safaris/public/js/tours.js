@@ -9,6 +9,21 @@
     const count = document.getElementById('resultCount');
     const priceOut = document.getElementById('priceOut');
     ['q', 'country', 'category', 'duration', 'style'].forEach((k) => { if (qs(k)) form.elements[k].value = qs(k); });
+    let activity = qs('activity') || '';
+    const actBar = document.getElementById('activityBar');
+    const renderActs = () => {
+      actBar.innerHTML = `<button type="button" class="act-badge act-sm ${activity ? '' : 'active'}" data-act="" style="--act:#1B4332">All activities</button>${FS.ACTIVITIES.map((a) => `<button type="button" class="act-badge act-sm ${activity === a.key ? 'active' : ''}" data-act="${a.key}" style="--act:${a.color}" aria-pressed="${activity === a.key}"><span aria-hidden="true">${a.icon}</span> ${esc(a.label)}</button>`).join('')}`;
+    };
+    renderActs();
+    actBar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]');
+      if (!b) return;
+      activity = b.dataset.act;
+      renderActs();
+      apply();
+    });
+    const actName = FS.ACTIVITIES.find((a) => a.key === activity)?.label;
+    if (actName) document.getElementById('pageTitle').textContent = `${actName} tours`;
     if (qs('badge')) form.elements.badge.checked = true;
     if (qs('country')) document.getElementById('pageTitle').textContent = `${qs('country')} Safaris & Tours`;
     if (qs('style')) document.getElementById('pageTitle').textContent = `${qs('style')} Safaris`;
@@ -26,6 +41,7 @@
         (!f.country || t.country === f.country) &&
         (!f.category || t.category === f.category) &&
         (!f.style || t.style === f.style) &&
+        (!activity || FS.tourActivities(t).some((a) => a.key === activity)) &&
         (!f.badge || (t.badge || '').toLowerCase() === f.badge.toLowerCase()) &&
         (max >= 5000 || t.price_usd <= max) &&
         t.duration_days >= lo && t.duration_days <= hi &&
@@ -39,7 +55,7 @@
         '<div class="col-12"><div class="empty-state bg-white rounded-4"><i class="bi bi-binoculars"></i><p class="mt-2">No tours match these filters.</p><a href="/contact.html" class="btn btn-terra">Ask for a custom trip</a></div></div>';
     };
     form.addEventListener('input', apply);
-    form.addEventListener('reset', () => setTimeout(apply));
+    form.addEventListener('reset', () => { activity = ''; renderActs(); setTimeout(apply); });
     form.addEventListener('submit', (e) => e.preventDefault());
     document.getElementById('sortBy').addEventListener('change', apply);
     apply();
@@ -96,6 +112,7 @@
           <div class="tab-pane fade show active" id="tDesc" role="tabpanel">
             <img src="${esc(t.cover_image)}" alt="${esc(t.title)}" class="w-100 rounded-4 mb-4 shadow-sm" style="aspect-ratio:16/9;object-fit:cover">
             <p class="lead">${esc(t.summary)}</p>
+            ${(() => { const acts = FS.tourActivities(t); return acts.length ? `<div class="act-box mb-4"><div class="fw-bold mb-2"><i class="bi bi-stars text-terra me-1"></i>Activities on this trip</div><div class="act-row">${acts.map((a) => FS.activityBadge(a)).join('')}</div></div>` : ''; })()}
             ${(t.description || '').split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join('')}
             ${t.highlights?.length ? `<h2 class="h4 mt-4">Highlights</h2>${list(t.highlights)}` : ''}
             ${days.length > 1 ? `<div class="d-flex flex-wrap gap-2 my-4">${days.map((d) => `<a class="btn btn-sm btn-outline-green" href="#day${d.day}">Day ${d.day}</a>`).join('')}</div>` : ''}

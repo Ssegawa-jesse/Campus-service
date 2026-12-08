@@ -298,3 +298,14 @@ body { top: 0 !important; }
 
 .topbar .top-login { background: var(--fs-terra); padding: 3px 12px; border-radius: 999px; font-weight: 600; }
 .topbar .top-login:hover { background: var(--fs-terra-dark); color: #fff; }
+
+/* Activity badges */
+.act-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.act-badge { --act: #1B4332; display: inline-flex; align-items: center; gap: 6px; padding: .4rem .85rem; border-radius: 999px; font-weight: 600; font-size: .88rem; color: var(--act); background: color-mix(in srgb, var(--act) 12%, #fff); border: 1px solid color-mix(in srgb, var(--act) 30%, #fff); text-decoration: none; transition: background .2s, color .2s; }
+.act-badge:hover, .act-badge.active { background: var(--act); color: #fff; }
+.act-badge.act-sm { font-size: .74rem; padding: .2rem .55rem; gap: 4px; }
+.act-badge.act-more { --act: #5f6b64; }
+.act-box { background: #fff; border: 1px solid var(--fs-line); border-radius: 16px; padding: 18px 20px; }
+.act-card { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: var(--fs-shadow); height: 100%; }
+.act-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.act-card .act-icon { font-size: 2rem; line-height: 1; }

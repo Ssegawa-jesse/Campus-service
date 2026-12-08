@@ -98,6 +98,32 @@
     else { setCompare([...ids, id]); toast('Added to compare. Use the "Compare trips" button to see them side by side.'); }
   });
 
+  /* ---------- activities, found automatically in each tour's text and day plan ---------- */
+  const ph = (n) => `/img/photos/${n}.jpg`;
+  const ACTIVITIES = [
+    { key: 'gorilla-trekking', label: 'Gorilla trekking', icon: '🦍', color: '#1B4332', re: /gorilla/i, image: ph('mountain-gorilla'), text: 'Spend an unforgettable hour with a habituated mountain gorilla family in Bwindi, Mgahinga or Volcanoes National Park.' },
+    { key: 'chimpanzee-tracking', label: 'Chimpanzee tracking', icon: '🐒', color: '#2D6A4F', re: /chimp/i, image: ph('gorilla-trekking-hikers'), text: 'Follow rangers through Kibale or Nyungwe forest to find noisy, playful chimpanzee families.' },
+    { key: 'game-drives', label: 'Game drives', icon: '🚙', color: '#BC6C25', re: /game drive|big five|big 5|tree-climbing lion/i, image: ph('game-drive-lions'), text: 'Search for lions, elephants, giraffes and buffalo from a pop-up roof 4x4 on the savanna.' },
+    { key: 'boat-cruises', label: 'Boat cruises', icon: '⛵', color: '#1d6fa5', re: /boat|cruise|launch|dhow/i, image: ph('kazinga-channel-elephants'), text: 'Glide past hippos, crocodiles and elephants on the Nile, the Kazinga Channel or Lake Mburo.' },
+    { key: 'waterfalls', label: 'Waterfalls', icon: '💧', color: '#0e7c86', re: /waterfall|falls\b/i, image: ph('top-of-murchison-falls'), text: 'Feel the spray at Murchison Falls and hike behind the three waterfalls of Sipi.' },
+    { key: 'hiking', label: 'Hiking & mountains', icon: '🥾', color: '#6b4a1f', re: /hik|summit|climb|nature walk|wetland walk|mountain trek|peak/i, image: ph('wagagai-peak'), text: 'From gentle nature walks to the summits of Mount Elgon and the Rwenzori Mountains.' },
+    { key: 'rhino-tracking', label: 'Rhino tracking', icon: '🦏', color: '#5f6b64', re: /rhino tracking|ziwa/i, image: ph('safari-vans-road'), text: 'Walk with rangers to see white rhinos up close at Ziwa Rhino Sanctuary.' },
+    { key: 'birding', label: 'Birding', icon: '🐦', color: '#7a5c00', re: /bird|shoebill/i, image: ph('sipi-falls-view'), text: 'More than 1,000 species in Uganda, including the rare shoebill stork.' },
+    { key: 'culture', label: 'Culture & communities', icon: '🏘️', color: '#8e3b2f', re: /cultur|communit|village|batwa|maasai|drumm|city tour|market/i, image: ph('welcome-to-uganda'), text: 'Meet local communities, visit markets, royal sites and traditional villages.' },
+    { key: 'adventure', label: 'Rafting & adventure', icon: '🌊', color: '#0b5394', re: /raft|kayak|quad|abseil/i, image: ph('waterfall-close-up'), text: 'White-water rafting on the Nile, quad biking, kayaking and abseiling.' },
+    { key: 'equator', label: 'Equator stop', icon: '🌍', color: '#2e7d32', re: /equator/i, image: ph('equator-uganda'), text: 'Stand in both hemispheres at once at the Equator line, a favourite photo stop.' },
+    { key: 'canoeing', label: 'Canoeing', icon: '🛶', color: '#00695c', re: /canoe/i, image: ph('misty-forest-sunrise'), text: 'Paddle among the islands of Lake Bunyonyi or through the papyrus of Mabamba Swamp.' },
+    { key: 'coffee', label: 'Coffee tour', icon: '☕', color: '#4e342e', re: /coffee/i, image: ph('sipi-falls-hikers'), text: 'Learn how Ugandan coffee is grown, roasted and brewed with local farmers.' },
+    { key: 'beach', label: 'Beach & islands', icon: '🏖️', color: '#c27c0e', re: /beach|snorkel|spice/i, image: '/img/scenes/lake.svg', text: 'Relax on the white sand of Zanzibar after your safari.' },
+    { key: 'scenic-flights', label: 'Scenic flights', icon: '✈️', color: '#37474f', re: /fly-in|scenic flight|domestic flight|fly to|fly back/i, image: ph('misty-forest-sunrise'), text: 'Save time with short domestic flights between Entebbe and the parks.' },
+  ];
+  function tourActivities(t) {
+    const days = t.itinerary || [];
+    const text = [t.title, t.summary, t.description, t.category, ...(t.highlights || []), ...days.flatMap((d) => [d.title, d.destination, d.details, ...(d.activities || [])])].join(' \n ');
+    return ACTIVITIES.filter((a) => a.re.test(text));
+  }
+  const activityBadge = (a, small = false) => `<a class="act-badge ${small ? 'act-sm' : ''}" style="--act:${a.color}" href="/activities.html#${a.key}" title="${esc(a.label)}"><span aria-hidden="true">${a.icon}</span> ${esc(a.label)}</a>`;
+
   const badgeClass = (b) => ({ 'best seller': 'bg-danger', 'best value': 'bg-success', 'best price': 'bg-info text-dark', 'editor choice': 'bg-primary', 'deal of the day': 'bg-warning text-dark' }[String(b).toLowerCase()] || 'bg-dark');
 
   /* ---------- wishlist (saved in this browser only) ---------- */
@@ -140,6 +166,7 @@
         <h3 class="card-title h5"><a class="text-reset text-decoration-none" href="${url}">${esc(t.title)}</a></h3>
         ${t.rating ? `<div class="mb-1">${ratingStars(t.rating, t.review_count)}</div>` : ''}
         <p class="text-muted small flex-grow-1">${esc(t.summary)}</p>
+        <div class="act-row mb-2">${(() => { const acts = tourActivities(t); return acts.slice(0, 4).map((x) => activityBadge(x, true)).join('') + (acts.length > 4 ? `<span class="act-badge act-sm act-more">+${acts.length - 4}</span>` : ''); })()}</div>
         <div class="small mb-2">${t.style ? `<span class="badge rounded-pill text-bg-light border me-1">${esc(t.style)}</span>` : ''}<span class="badge rounded-pill text-bg-light border">${esc(t.category)}</span></div>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-1">
           <div class="price text-nowrap">${money(t.price_usd)} <small>/ person</small></div>
@@ -209,7 +236,7 @@
           <ul class="navbar-nav ms-auto align-items-xl-center gap-xl-1">
             ${link('/', 'Home', 'home')}
             ${drop('About Us', ['about', 'vehicles', 'gallery', 'operators'], [['/about.html', 'Who we are'], ['/about.html#team', 'Our team'], ['/vehicles.html', 'Safari vehicles'], ['/gallery.html', 'Safari gallery'], ['/#reviews', 'Client reviews'], '-', ['/operators.html', 'Become a partner operator']])}
-            ${drop('Safaris &amp; Tours', ['tours', 'compare'], [['/tours.html', 'All safaris &amp; tours'], '#By country', ...COUNTRIES.map((c) => [`/tours.html?country=${c}`, `${c} safaris`]), '#By type', ...STYLES.map((t) => [`/tours.html?style=${t}`, `${t} safaris`]), '-', ['/compare.html', '<i class="bi bi-layout-three-columns me-1"></i>Compare trips']])}
+            ${drop('Safaris &amp; Tours', ['tours', 'compare', 'activities'], [['/tours.html', 'All safaris &amp; tours'], '#By country', ...COUNTRIES.map((c) => [`/tours.html?country=${c}`, `${c} safaris`]), '#By type', ...STYLES.map((t) => [`/tours.html?style=${t}`, `${t} safaris`]), '-', ['/activities.html', '<i class="bi bi-grid me-1"></i>Activities'], ['/compare.html', '<i class="bi bi-layout-three-columns me-1"></i>Compare trips']])}
             ${link('/destinations.html', 'Destinations', 'destinations')}
             ${drop('Travel Advice', ['travel', 'faq', 'visa', 'facts'], [['/visa.html', 'Visa application guide'], ['/travel-guide.html', 'Travel guide'], ['/travel-facts.html', 'East African travel facts'], ['/travel-guide.html#packing', 'Safari packing list'], ['/faq.html', 'FAQs about Uganda safaris'], ['/compare.html', 'Compare our trips'], ['/payments.html', 'Our payment methods']])}
             ${link('/blog.html', 'Blog', 'blog')}
@@ -255,7 +282,7 @@
         <div class="col-6 col-md-4 col-lg-2">
           <h5 class="h6">Safaris by type</h5>
           <ul class="list-unstyled small lh-lg">${STYLES.map((t) => `<li><a href="/tours.html?style=${t}">${t} safaris</a></li>`).join('')}
-            <li><a href="/compare.html">Compare trips</a></li></ul>
+            <li><a href="/activities.html">Activities</a></li><li><a href="/compare.html">Compare trips</a></li></ul>
         </div>
         <div class="col-6 col-md-4 col-lg-2">
           <h5 class="h6">Destinations</h5>
@@ -594,5 +621,5 @@
     }).observe(document.body, { childList: true, subtree: true });
   });
 
-  window.FS = { getWish, setWish, updateWish, ratingStars, sitePromise, COUNTRIES, STYLES, getCompare, setCompare, updateCompareBar, badgeClass, teamCard, initials, waNum, COMPANY, esc, money, fmtDate, qs, api, toast, submitForm, stars, tourCard, openBooking, getTours, today };
+  window.FS = { ACTIVITIES, tourActivities, activityBadge, getWish, setWish, updateWish, ratingStars, sitePromise, COUNTRIES, STYLES, getCompare, setCompare, updateCompareBar, badgeClass, teamCard, initials, waNum, COMPANY, esc, money, fmtDate, qs, api, toast, submitForm, stars, tourCard, openBooking, getTours, today };
 })();

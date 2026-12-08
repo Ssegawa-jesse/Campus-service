@@ -339,7 +339,7 @@ test('home page video, team members and blog photos inside the story', async () 
 });
 
 test('static pages are served', async () => {
-  for (const p of ['/', '/tours.html', '/blog.html', '/post.html', '/contact.html', '/operators.html', '/about.html', '/destinations.html', '/vehicles.html', '/gallery.html', '/travel-guide.html', '/faq.html', '/payments.html', '/terms.html', '/quote.html', '/compare.html', '/visa.html', '/travel-facts.html', '/wishlist.html', '/privacy.html', '/video/uganda-pearl-of-africa.mp4', '/img/photos/wagagai-peak.jpg', '/admin/login', '/admin/']) {
+  for (const p of ['/', '/tours.html', '/blog.html', '/post.html', '/contact.html', '/operators.html', '/about.html', '/destinations.html', '/vehicles.html', '/gallery.html', '/travel-guide.html', '/faq.html', '/payments.html', '/terms.html', '/quote.html', '/compare.html', '/visa.html', '/travel-facts.html', '/activities.html', '/wishlist.html', '/privacy.html', '/video/uganda-pearl-of-africa.mp4', '/img/photos/wagagai-peak.jpg', '/admin/login', '/admin/']) {
     const res = await fetch(base + p);
     assert.equal(res.status, 200, p);
   }
