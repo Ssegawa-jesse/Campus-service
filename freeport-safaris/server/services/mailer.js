@@ -67,6 +67,9 @@ async function sendMail({ to, subject, html, text, replyTo }) {
     }
     status.lastSentAt = new Date().toISOString();
     status.sent += 1;
+    // A successful send clears the old warning in the dashboard.
+    status.lastError = null;
+    status.lastErrorAt = null;
     return { mode };
   } catch (err) {
     status.lastError = friendly(err);
@@ -79,6 +82,12 @@ async function sendMail({ to, subject, html, text, replyTo }) {
 // Fire-and-forget so a slow mail server never delays the visitor's response.
 function queueMail(message) {
   sendMail(message).catch((err) => console.error('[mail] failed:', message.subject, '-', err.message));
+}
+
+// Called when the email settings are saved: old errors belonged to the old settings.
+function resetStatus() {
+  status.lastError = null;
+  status.lastErrorAt = null;
 }
 
 async function mailStatus() {
@@ -94,4 +103,4 @@ async function mailStatus() {
   };
 }
 
-module.exports = { sendMail, queueMail, mailStatus };
+module.exports = { sendMail, queueMail, mailStatus, resetStatus };

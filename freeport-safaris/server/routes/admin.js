@@ -10,7 +10,7 @@ const config = require('../config');
 const { db } = require('../db');
 const emails = require('../services/emails');
 const settings = require('../services/settings');
-const { sendMail, mailStatus } = require('../services/mailer');
+const { sendMail, mailStatus, resetStatus } = require('../services/mailer');
 const { saveImage, ACCEPTED_TYPES, VIDEO_TYPES } = require('../services/storage');
 const { signToken, requireUser, requireAdmin, publicUser } = require('../middleware/auth');
 const v = require('../validate');
@@ -235,6 +235,7 @@ router.get('/settings/email', async (req, res) => {
 });
 router.put('/settings/email', async (req, res) => {
   await settings.saveEmail(req.body || {});
+  resetStatus();
   res.json({ ok: true, status: await mailStatus() });
 });
 router.post('/settings/email/test', async (req, res) => {
