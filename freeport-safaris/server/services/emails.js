@@ -5,19 +5,68 @@ const { queueMail, sendMail } = require('./mailer');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const c = config.company;
 
-function layout(title, bodyHtml) {
-  return `<!doctype html><html><body style="margin:0;background:#f6f3ee;font-family:Arial,Helvetica,sans-serif;color:#1f2a24">
-<table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
-<table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff;border-radius:10px;overflow:hidden">
-<tr><td style="background:#1B4332;padding:20px 28px;color:#fff">
-<img src="${config.siteUrl}/img/logo.webp" alt="" width="56" height="56" style="vertical-align:middle;border-radius:8px;background:#fff">
-<span style="font-size:20px;font-weight:bold;margin-left:12px;vertical-align:middle">${esc(c.name)}</span></td></tr>
-<tr><td style="padding:28px"><h2 style="margin:0 0 16px;color:#1B4332;font-family:Georgia,serif">${esc(title)}</h2>${bodyHtml}</td></tr>
-<tr><td style="background:#faf7f2;padding:18px 28px;font-size:13px;color:#555;line-height:1.6">
-${esc(c.name)} &middot; ${esc(c.location)}<br>
-Call or WhatsApp: ${c.phones.map(esc).join(' / ')}<br>
-Email: ${c.emails.map((e) => `<a href="mailto:${e}" style="color:#BC6C25">${e}</a>`).join(' / ')}</td></tr>
-</table></td></tr></table></body></html>`;
+// Branded email design. {{LOGO}} and {{FOOTER_NOTE}} are filled in by the mailer: the logo is attached
+// to the email itself, so the Freeport Safaris badge shows even before the website is online.
+const GREEN = '#1B4332';
+const TERRA = '#BC6C25';
+const GOLD = '#E9A321';
+const btn = (href, label, bg) => `<a href="${href}" style="display:inline-block;background:${bg};color:#ffffff;text-decoration:none;font-weight:bold;font-size:14px;padding:11px 20px;border-radius:999px;margin:4px 3px">${label}</a>`;
+
+function layout(title, bodyHtml, { preheader = '' } = {}) {
+  const site = config.siteUrl;
+  const online = /^https:\/\//.test(site);
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#efe9df;font-family:Arial,Helvetica,sans-serif;color:#1f2a24">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preheader || title)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efe9df;padding:24px 10px"><tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;box-shadow:0 6px 24px rgba(27,67,50,.12)">
+  <tr><td style="height:6px;background:${GOLD};font-size:0;line-height:0">&nbsp;</td></tr>
+  <tr><td align="center" style="padding:26px 24px 14px;background:#fffdf8">
+    <img src="{{LOGO}}" alt="Freeport Safaris East African Ltd" width="120" style="display:block;width:120px;max-width:120px;height:auto;border:0;margin:0 auto">
+    <div style="font-family:Georgia,'Times New Roman',serif;font-size:22px;font-weight:bold;color:${GREEN};margin-top:10px">${esc(c.name)}</div>
+    <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:${TERRA};margin-top:4px">Gorilla trekking &middot; Wildlife safaris &middot; Tailor-made tours</div>
+  </td></tr>
+  <tr><td style="background:${GREEN};padding:18px 28px"><h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;color:#ffffff">${esc(title)}</h1></td></tr>
+  <tr><td style="padding:26px 28px 10px">${bodyHtml}</td></tr>
+  {{FOOTER_NOTE}}
+  <tr><td align="center" style="padding:6px 20px 22px">
+    ${btn(`https://wa.me/${c.whatsapp[0]}`, 'WhatsApp us', '#25D366')}
+    ${btn(`tel:${c.phones[0].replace(/\s/g, '')}`, 'Call us', GREEN)}
+    ${online ? btn(`${site}/tours.html`, 'View our safaris', TERRA) : btn(`mailto:${c.emails[0]}`, 'Email us', TERRA)}
+  </td></tr>
+  <tr><td style="padding:0 28px 24px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f8f5;border-radius:12px"><tr>
+      <td style="padding:16px 18px;font-size:13px;line-height:1.7;color:#33413a;vertical-align:top" width="50%">
+        <strong style="color:${GREEN}">${esc(c.ceo)}</strong><br>Chief Executive Officer<br>
+        <a href="tel:${c.phones[0].replace(/\s/g, '')}" style="color:${TERRA};text-decoration:none">${esc(c.phones[0])}</a><br>
+        <a href="mailto:${c.emails[0]}" style="color:${TERRA};text-decoration:none">${esc(c.emails[0])}</a>
+      </td>
+      <td style="padding:16px 18px;font-size:13px;line-height:1.7;color:#33413a;vertical-align:top" width="50%">
+        <strong style="color:${GREEN}">${esc(c.manager)}</strong><br>Manager<br>
+        <a href="tel:${c.phones[1].replace(/\s/g, '')}" style="color:${TERRA};text-decoration:none">${esc(c.phones[1])}</a><br>
+        <a href="mailto:${c.emails[1]}" style="color:${TERRA};text-decoration:none">${esc(c.emails[1])}</a>
+      </td>
+    </tr></table>
+  </td></tr>
+  <tr><td align="center" style="background:${GREEN};padding:18px 24px;font-size:12px;line-height:1.7;color:#cfe0d6">
+    <strong style="color:#ffffff">${esc(c.name)}</strong> &middot; ${esc(c.location)}<br>
+    Safaris in Uganda, Rwanda, Kenya, Tanzania &amp; Zanzibar<br>
+    ${online ? `<a href="${site}" style="color:${GOLD};text-decoration:none">${site.replace(/^https:\/\//, '')}</a><br>` : ''}
+    <span style="color:#9fb8aa">You received this email because you contacted us or booked through our website.</span>
+  </td></tr>
+</table>
+</td></tr></table></body></html>`;
+}
+
+// A sample of every email, used by "Preview email design" in the dashboard.
+function samples() {
+  const b = { reference: 'FS-261208-AB12', tour_title: '3-Day Bwindi Gorilla Trekking Safari', travel_date: '2027-03-14', adults: 2, children: 0, full_name: 'Jane Traveller', email: 'jane@example.com', phone: '+44 7700 900123', special_requests: 'Vegetarian meals, please.', status: 'Pending' };
+  return {
+    booking: { subject: `We received your booking request - ${b.reference}`, html: layout('Thank you for booking with us!', `${p(`Dear ${esc(b.full_name)},`)}${p('We have received your booking request. Our team will confirm availability and send your official trip confirmation shortly, usually within 24 hours.')}${rows(bookingPairs(b))}${p('<br>Questions? Simply reply to this email or WhatsApp us any time.')}`, { preheader: 'Your booking request has been received' }) },
+    confirmed: { subject: `Your safari is confirmed - ${b.reference}`, html: layout('Your trip is officially confirmed', `${p(`Dear ${esc(b.full_name)},`)}${p(`Great news! Your <strong>${esc(b.tour_title)}</strong> is confirmed. Our team will contact you with payment details, pick-up information and a packing list.`)}${rows(bookingPairs({ ...b, status: 'Confirmed' }))}${p('<br>We look forward to hosting you in East Africa!')}`) },
+    thanks: { subject: 'Thank you, we received your message', html: layout('Thank you, Jane!', `${p('We have received your message and our team will read it shortly. We usually reply within 24 hours.')}<blockquote style="border-left:4px solid ${TERRA};margin:0 0 14px;padding:8px 14px;background:#faf7f2;white-space:pre-wrap">Hello, we would like a 5-day safari in March with gorillas and a game drive.</blockquote>${p('Warm regards,<br>Freeport Safaris Team')}`) },
+    reply: { subject: 'Re: Website message from Jane', html: layout('Hello Jane,', `<div style="font-size:15px;line-height:1.6;white-space:pre-wrap">Thank you for your message! March is a great time to visit. We suggest our 7-Day Uganda Primates &amp; Wildlife Classic. I have attached a quote and itinerary.</div>${p(`<br>${esc(c.manager)}<br><span style="color:#666">Manager</span>`)}`) },
+  };
 }
 
 const rows = (pairs) => `<table cellpadding="6" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px">${pairs
@@ -182,5 +231,8 @@ const emails = {
     });
   },
 };
+
+emails.samples = samples;
+emails.layout = layout;
 
 module.exports = emails;

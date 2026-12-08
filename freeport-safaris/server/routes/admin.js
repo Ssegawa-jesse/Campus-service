@@ -10,7 +10,7 @@ const config = require('../config');
 const { db } = require('../db');
 const emails = require('../services/emails');
 const settings = require('../services/settings');
-const { sendMail, mailStatus, resetStatus } = require('../services/mailer');
+const { sendMail, mailStatus, resetStatus, previewHtml } = require('../services/mailer');
 const { saveImage, ACCEPTED_TYPES, VIDEO_TYPES } = require('../services/storage');
 const { signToken, requireUser, requireAdmin, publicUser } = require('../middleware/auth');
 const v = require('../validate');
@@ -228,7 +228,7 @@ router.put('/settings/site', async (req, res) => res.json(await settings.saveSit
 router.get('/settings/email', async (req, res) => {
   const s = await settings.getEmail();
   res.json({
-    provider: s.provider, host: s.host, port: s.port, secure: s.secure, user: s.user, from: s.from, from_name: s.fromName,
+    provider: s.provider, host: s.host, port: s.port, secure: s.secure, user: s.user, from: s.from, from_name: s.fromName, footer_note: s.footerNote,
     has_pass: Boolean(s.pass), has_resend_key: Boolean(s.resendKey), secret_lost: s.secretLost, source: s.source,
     status: await mailStatus(), admin_emails: config.adminEmails,
   });
@@ -245,13 +245,19 @@ router.post('/settings/email/test', async (req, res) => {
       to,
       subject: 'Test email from your Freeport Safaris website',
       text: 'It works! Booking confirmations, alerts and replies will be sent from this account.',
-      html: '<p style="font-family:Arial;font-size:15px">It works! 🎉 Booking confirmations, alerts and replies will be sent from this account.</p>',
+      html: emails.layout('Your website email works! 🎉', '<p style="font-size:15px;line-height:1.6;margin:0 0 14px">This is how your emails look to clients. Booking confirmations, alerts, replies and answers to tour questions will all be sent with this design from this account.</p>'),
     });
     if (mode === 'console') return res.status(400).json({ error: 'Email is not set up yet. Enter your Gmail address and App Password, then press Save.' });
     res.json({ ok: true, message: `Test email sent to ${to}. Check the inbox (and the Spam folder).` });
   } catch (err) {
     res.status(502).json({ error: err.message });
   }
+});
+
+router.get('/email-preview/:type', async (req, res) => {
+  const sample = emails.samples()[req.params.type];
+  if (!sample) return res.status(404).json({ error: 'Unknown email type' });
+  res.json({ subject: sample.subject, html: await previewHtml(sample.html) });
 });
 
 /* ---------- People: staff and partner operators ---------- */

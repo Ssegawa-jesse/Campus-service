@@ -107,6 +107,13 @@
       document.getElementById('stats').innerHTML = card(s.pendingBookings, 'Pending bookings', 'bi-hourglass-split', '#bookings') + card(s.bookings, 'Total bookings', 'bi-calendar-check', '#bookings') +
         card(s.pendingComments + s.pendingReviews, 'Awaiting approval', 'bi-chat-square-heart', '#moderation') + card(s.unread, 'Unread messages', 'bi-envelope', '#messages');
     }
+    if (isAdmin()) {
+      const recent = (await run(() => api('/messages'))) || [];
+      const typeLabel = { general: 'Message', custom_trip: 'Quote request', assistant: 'Freeport AI chat' };
+      document.getElementById('recentMessages').innerHTML = recent.length ? `<div class="list-group list-group-flush">${recent.slice(0, 5).map((m) => `<a href="#messages" class="list-group-item list-group-item-action px-0 ${m.is_read ? '' : 'fw-bold'}">
+        <div class="d-flex justify-content-between gap-2"><span>${m.is_read ? '' : '<span class="badge bg-warning text-dark me-1">New</span>'}${esc(m.name)} <small class="text-muted fw-normal">· ${typeLabel[m.type] || 'Message'}</small></span><small class="text-muted fw-normal text-nowrap">${fmt(m.created_at)}</small></div>
+        <div class="small text-muted fw-normal text-truncate">${esc(m.body)}</div></a>`).join('')}</div>` : '<p class="text-muted mb-0">No messages yet. Messages from the contact page, quote form, "Send us a message" button and Freeport AI arrive here.</p>';
+    }
     const bookings = await run(() => api('/bookings'));
     if (bookings) {
       document.getElementById('recentBookings').innerHTML = bookings.length ? `<div class="table-responsive"><table class="table table-sm mb-0"><tbody>${bookings.slice(0, 6).map((b) =>
@@ -814,6 +821,7 @@
     f.user.value = cfg.user || me.email || '';
     f.from.value = cfg.from && !cfg.from.includes('<') ? cfg.from : '';
     f.from_name.value = cfg.from_name || 'Freeport Safaris';
+    f.footer_note.value = cfg.footer_note || '';
     f.pass.value = '';
     f.resend_key.value = '';
     document.getElementById('passHint').textContent = cfg.has_pass ? 'A password is saved. Leave blank to keep it.' : 'Not saved yet.';
@@ -826,7 +834,7 @@
   document.getElementById('emailForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = e.target;
-    const body = { provider: f.provider.value, host: f.host.value, port: f.port.value, secure: f.secure.checked, user: f.user.value, pass: f.pass.value, resend_key: f.resend_key.value, from: f.from.value, from_name: f.from_name.value };
+    const body = { provider: f.provider.value, host: f.host.value, port: f.port.value, secure: f.secure.checked, user: f.user.value, pass: f.pass.value, resend_key: f.resend_key.value, from: f.from.value, from_name: f.from_name.value, footer_note: f.footer_note.value };
     if (body.provider !== 'resend' && (!body.user || (!body.pass && document.getElementById('passHint').textContent.startsWith('Not')))) {
       toast('Enter the email address and its App Password.', 'error');
       return;
@@ -834,6 +842,19 @@
     const r = await run(() => api('/settings/email', { method: 'PUT', body }), 'Email settings saved. Now press "Send test email".');
     if (r) { await loaders.email(); refreshBadges(); }
   });
+  async function showPreview() {
+    const type = document.getElementById('previewType').value;
+    const r = await run(() => api(`/email-preview/${type}`));
+    if (!r) return;
+    document.getElementById('previewSubject').textContent = `Subject: ${r.subject}`;
+    document.getElementById('previewFrame').srcdoc = r.html;
+  }
+  document.getElementById('previewEmail').addEventListener('click', async () => {
+    bootstrap.Modal.getOrCreateInstance('#emailPreviewModal').show();
+    showPreview();
+  });
+  document.getElementById('previewType').addEventListener('change', showPreview);
+
   document.getElementById('sendTest').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
@@ -892,6 +913,18 @@
     const r = await run(() => api('/password', { method: 'POST', body: { current: f.current.value, next: f.next.value } }), 'Password updated.');
     if (r) f.reset();
   });
+
+  // Check for new bookings and messages every minute, and refresh the open list.
+  let lastUnread = null;
+  setInterval(async () => {
+    if (document.hidden) return;
+    const s = await refreshBadges();
+    if (!s) return;
+    const tab = (location.hash || '#overview').slice(1);
+    if (lastUnread !== null && s.unread > lastUnread) toast(`You have ${s.unread - lastUnread} new message(s).`);
+    lastUnread = s.unread;
+    if (['overview', 'messages', 'bookings'].includes(tab) && !document.querySelector('.modal.show')) loaders[tab]?.();
+  }, 60000);
 
   // Refresh my account details (role, photo) from the server before showing the first page.
   api('/me').then((r) => { me = r.user; localStorage.setItem('fs-admin', JSON.stringify(me)); applyRole(); showTab(); }).catch(() => {});

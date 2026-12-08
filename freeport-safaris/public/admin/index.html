@@ -47,7 +47,8 @@
       <div id="alerts"></div>
       <div class="row g-3 mb-4" id="stats"></div>
       <div class="row g-4">
-        <div class="col-lg-7"><div class="panel"><div class="d-flex justify-content-between mb-3"><h2 class="h5 mb-0">Latest bookings</h2><a href="#bookings">View all</a></div><div id="recentBookings"></div></div></div>
+        <div class="col-lg-7"><div class="panel mb-4"><div class="d-flex justify-content-between mb-3"><h2 class="h5 mb-0">Latest bookings</h2><a href="#bookings">View all</a></div><div id="recentBookings"></div></div>
+          <div class="panel admin-only"><div class="d-flex justify-content-between mb-3"><h2 class="h5 mb-0">Latest messages</h2><a href="#messages">Open inbox</a></div><div id="recentMessages"></div></div></div>
         <div class="col-lg-5"><div class="panel"><h2 class="h5">Quick actions</h2>
           <div class="d-grid gap-2">
             <button class="btn btn-terra admin-only" data-action="new-post"><i class="bi bi-camera me-1"></i>Write today's blog post</button>
@@ -267,8 +268,10 @@
               <div class="col-12 resend-only"><label class="form-label" for="eResend">Resend API key</label><input class="form-control" type="password" id="eResend" name="resend_key" autocomplete="off"><div class="form-text" id="resendHint"></div></div>
               <div class="col-md-6 resend-only"><label class="form-label" for="eFrom">Send from address</label><input class="form-control" type="email" id="eFrom" name="from" placeholder="bookings@yourdomain.com"></div>
               <div class="col-md-6"><label class="form-label" for="eFromName">Sender name</label><input class="form-control" id="eFromName" name="from_name" placeholder="Freeport Safaris"></div>
+              <div class="col-12"><label class="form-label" for="eFooter">Message at the bottom of every email <small class="text-muted">(optional)</small></label><textarea class="form-control" id="eFooter" name="footer_note" rows="2" maxlength="600" placeholder="e.g. Karibu! Ask us about our special rates for groups of 4 or more."></textarea></div>
               <div class="col-12 d-flex flex-wrap gap-2">
                 <button class="btn btn-terra" type="submit"><i class="bi bi-check-lg me-1"></i>Save</button>
+                <button class="btn btn-outline-green" type="button" id="previewEmail"><i class="bi bi-eye me-1"></i>Preview email design</button>
                 <div class="input-group w-auto flex-grow-1" style="max-width:420px"><input class="form-control" type="email" id="testTo" placeholder="Send test to…" aria-label="Test email address"><button class="btn btn-green" type="button" id="sendTest"><i class="bi bi-send me-1"></i>Send test email</button></div>
               </div>
             </form>
@@ -405,6 +408,16 @@
       </div>
       <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-terra" type="submit">Create account</button></div>
     </form>
+  </div></div></div>
+
+  <!-- Email preview modal -->
+  <div class="modal fade" id="emailPreviewModal" tabindex="-1" aria-labelledby="emailPreviewTitle" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header flex-wrap gap-2"><h2 class="modal-title h5 me-auto" id="emailPreviewTitle">Email design preview</h2>
+      <select class="form-select form-select-sm w-auto" id="previewType" aria-label="Which email">
+        <option value="booking">Booking received (to client)</option><option value="confirmed">Trip confirmed (to client)</option><option value="thanks">Thank you for your message</option><option value="reply">Your reply to a message</option>
+      </select>
+      <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body p-0 bg-light"><div class="small text-muted px-3 pt-2" id="previewSubject"></div><iframe id="previewFrame" title="Email preview" style="width:100%;height:70vh;border:0;background:#efe9df"></iframe></div>
   </div></div></div>
 
   <!-- Reply modal -->

@@ -154,6 +154,7 @@ async function getEmail() {
       resendKey: v.resend_enc ? resendKey : config.mail.resendKey,
       from: v.from || config.mail.from,
       fromName: v.from_name || 'Freeport Safaris',
+      footerNote: v.footer_note ?? 'Karibu! We look forward to showing you the Pearl of Africa.',
       secretLost: pass === null || resendKey === null,
       source: row ? 'dashboard' : 'env',
     };
@@ -173,6 +174,7 @@ async function saveEmail(input) {
     user: String(input.user || '').trim().slice(0, 200),
     from: String(input.from || '').trim().slice(0, 200),
     from_name: String(input.from_name || 'Freeport Safaris').trim().slice(0, 80),
+    footer_note: input.footer_note !== undefined ? String(input.footer_note).trim().slice(0, 600) : (prev.footer_note ?? 'Karibu! We look forward to showing you the Pearl of Africa.'),
     // Blank password field = keep the saved one. Gmail shows app passwords with spaces; strip them.
     pass_enc: input.pass ? encrypt(String(input.pass).replace(/\s+/g, '')) : prev.pass_enc || '',
     resend_enc: input.resend_key ? encrypt(String(input.resend_key).trim()) : prev.resend_enc || '',

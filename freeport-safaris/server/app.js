@@ -25,7 +25,14 @@ function createApp() {
     next();
   });
   app.get('/admin/login', (req, res) => res.sendFile(path.join(pub, 'admin-login.html')));
-  app.use(express.static(pub, { extensions: ['html'], maxAge: '1h' }));
+  // Pages, scripts and styles are re-checked on every visit so updates show straight away;
+  // photos and videos can be cached for a day.
+  app.use(express.static(pub, {
+    extensions: ['html'],
+    setHeaders(res, file) {
+      res.setHeader('Cache-Control', /\.(jpe?g|png|webp|gif|svg|avif|mp4|webm|woff2?)$/i.test(file) ? 'public, max-age=86400' : 'no-cache');
+    },
+  }));
   app.use((req, res) => res.status(404).sendFile(path.join(pub, '404.html')));
 
   // Express 5 forwards errors thrown in async handlers here.
