@@ -14,6 +14,7 @@ function createApp() {
     next();
   });
 
+  app.use(require('./routes/seo')); // /robots.txt and /sitemap.xml for Google
   app.use('/api/admin', require('./routes/admin'));
   app.use('/api', require('./routes/public'));
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
