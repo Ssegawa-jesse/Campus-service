@@ -9,7 +9,8 @@ const path = require('path');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'freeport-'));
 process.env.DATA_FILE = path.join(tmp, 'db.json');
 process.env.ADMIN_PASSWORD = 'test-password-123';
-process.env.DATABASE_URL = '';
+// Set TEST_DATABASE_URL to run the same tests against PostgreSQL / Supabase.
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || '';
 process.env.ANTHROPIC_API_KEY = '';
 process.env.RESEND_API_KEY = '';
 process.env.SMTP_USER = '';

@@ -11,7 +11,7 @@ const { db } = require('../db');
 const emails = require('../services/emails');
 const settings = require('../services/settings');
 const { sendMail, mailStatus, resetStatus, previewHtml } = require('../services/mailer');
-const { saveImage, ACCEPTED_TYPES, VIDEO_TYPES } = require('../services/storage');
+const { saveImage, ACCEPTED_TYPES, VIDEO_TYPES, directUploadUrl } = require('../services/storage');
 const { signToken, requireUser, requireAdmin, publicUser } = require('../middleware/auth');
 const v = require('../validate');
 
@@ -82,6 +82,13 @@ const uploadVideo = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 80 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, cb) => cb(VIDEO_TYPES.includes(file.mimetype) ? null : new v.ValidationError('Please choose an MP4 or WebM video.'), true),
+});
+// Big videos go straight from the browser to Supabase Storage when it is set up.
+router.post('/upload-url', requireAdmin, async (req, res) => {
+  const type = String(req.body.type || '');
+  if (!VIDEO_TYPES.includes(type)) throw new v.ValidationError('Please choose an MP4 or WebM video.');
+  const direct = await directUploadUrl(type);
+  res.json(direct ? { mode: 'direct', ...direct } : { mode: 'server' });
 });
 router.post('/upload-video', requireAdmin, uploadVideo.single('video'), async (req, res) => {
   if (!req.file) throw new v.ValidationError('Choose a video file.');

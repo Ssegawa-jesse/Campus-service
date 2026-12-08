@@ -131,6 +131,9 @@ On first start the server adds the sample tours, sample posts and both admin acc
 Create an API key at https://platform.claude.com and set `ANTHROPIC_API_KEY`. Freeport AI then answers any travel question using your live tour list, prices and contacts. If a visitor wants a person, they press **Email this chat to our team** and the chat arrives at both admin emails. Without a key, Freeport AI still answers common questions (prices, booking, contacts).
 
 ## Put it online
+**Vercel:** follow the step-by-step guide in [`VERCEL.md`](VERCEL.md). The site needs Supabase there for the database and photos.
+
+**Render or another Node.js host:**
 Any Node.js host works. **Render.com** is an easy option:
 1. Push this folder to GitHub.
 2. On Render: **New → Web Service** → pick the repo. Set **Root directory** to `freeport-safaris`, **Build command** to `npm install`, and **Start command** to `npm start`.

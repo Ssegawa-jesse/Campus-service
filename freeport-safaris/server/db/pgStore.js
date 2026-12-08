@@ -1,6 +1,9 @@
 'use strict';
 // PostgreSQL / Supabase store. Run database/schema.sql once before first start.
-const { Pool } = require('pg');
+const { Pool, types } = require('pg');
+
+// Return DATE columns (travel dates) as plain 'YYYY-MM-DD' text, so time zones can't shift them.
+types.setTypeParser(1082, (v) => v);
 const { tables, pick } = require('./schema');
 
 function createPgStore(connectionString) {

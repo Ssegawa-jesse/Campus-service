@@ -195,15 +195,32 @@
       renderImages(kind);
     };
   }
+  // Phone photos can be 5-10 MB. Shrink them to at most 2000 px before uploading: pages load faster
+  // and uploads stay under Vercel's 4.5 MB request limit. GIFs and small files are sent as they are.
+  async function shrinkImage(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 900 * 1024) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bmp.width * scale);
+      canvas.height = Math.round(bmp.height * scale);
+      canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
+      if (!blob || blob.size >= file.size) return file;
+      return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } catch { return file; }
+  }
+
   async function uploadFiles(kind, files) {
     const list = [...files].filter((f) => f.type.startsWith('image/'));
     if (!list.length) return;
     const zone = document.querySelector(`.dropzone[data-target=${kind}]`);
     zone.insertAdjacentHTML('afterbegin', `<div class="uploading"><span class="spinner-border spinner-border-sm me-2"></span>Uploading ${list.length} photo(s)…</div>`);
     try {
-      for (let i = 0; i < list.length; i += 6) {
+      for (let i = 0; i < list.length; i += 3) {
         const fd = new FormData();
-        list.slice(i, i + 6).forEach((f) => fd.append('images', f));
+        for (const f of list.slice(i, i + 3)) fd.append('images', await shrinkImage(f));
         const { urls } = await api('/upload', { method: 'POST', form: fd });
         images[kind].push(...urls);
         renderImages(kind);
@@ -224,7 +241,7 @@
   async function uploadOne(file) {
     if (!file || !file.type.startsWith('image/')) throw new Error('Please choose an image file.');
     const fd = new FormData();
-    fd.append('images', file);
+    fd.append('images', await shrinkImage(file));
     const { urls } = await api('/upload', { method: 'POST', form: fd });
     return urls[0];
   }
@@ -714,9 +731,19 @@
     if (file.size > 80 * 1024 * 1024) { toast('That video is larger than 80 MB. Please use a shorter or smaller clip.', 'error'); return; }
     const status = document.getElementById('videoStatus');
     status.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Uploading video…';
-    const fd = new FormData();
-    fd.append('video', file);
-    const r = await run(() => api('/upload-video', { method: 'POST', form: fd }), 'Video uploaded. Press "Save website changes" to publish it.');
+    // With Supabase (e.g. on Vercel) the video goes straight from this browser to Supabase Storage.
+    const r = await run(async () => {
+      const how = await api('/upload-url', { method: 'POST', body: { type: file.type } });
+      if (how.mode === 'direct') {
+        const put = await fetch(how.uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type, 'x-upsert': 'false', 'cache-control': 'max-age=31536000' }, body: file });
+        if (!put.ok) throw new Error(`Video upload to storage failed (${put.status}). Check the Supabase bucket is public.`);
+        return { url: how.publicUrl };
+      }
+      if (file.size > 4.4 * 1024 * 1024 && location.hostname.endsWith('vercel.app')) throw new Error('Videos over 4.5 MB need Supabase Storage on Vercel. See VERCEL.md.');
+      const fd = new FormData();
+      fd.append('video', file);
+      return api('/upload-video', { method: 'POST', form: fd });
+    }, 'Video uploaded. Press "Save website changes" to publish it.');
     if (r) { heroVideo = r.url; document.getElementById('videoPreview').src = r.url; status.textContent = file.name; document.getElementById('sVideoOn').checked = true; }
     else status.textContent = 'Upload failed';
   });

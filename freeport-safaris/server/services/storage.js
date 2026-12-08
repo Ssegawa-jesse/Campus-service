@@ -15,12 +15,33 @@ if (config.supabase.url && config.supabase.serviceKey) {
   supabase = createClient(config.supabase.url, config.supabase.serviceKey, { auth: { persistSession: false } });
 }
 
+// Folder/name for a new upload, e.g. 2026/12/uuid.jpg
+function newName(mimetype) {
+  const ext = EXT[mimetype] || VIDEO_EXT[mimetype];
+  if (!ext) throw new Error('Unsupported file type');
+  const d = new Date();
+  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.${ext}`;
+}
+
+// Lets the browser upload a big file (a video) straight to Supabase Storage. Needed on Vercel,
+// which refuses requests over 4.5 MB. Returns null when Supabase is not set up.
+async function directUploadUrl(mimetype) {
+  if (!supabase) return null;
+  const name = newName(mimetype);
+  const { data, error } = await supabase.storage.from(config.supabase.bucket).createSignedUploadUrl(name);
+  if (error) throw error;
+  return { uploadUrl: data.signedUrl, publicUrl: supabase.storage.from(config.supabase.bucket).getPublicUrl(name).data.publicUrl };
+}
+
 async function saveImage(file) {
   const ext = EXT[file.mimetype] || VIDEO_EXT[file.mimetype];
   if (!ext) throw new Error('Unsupported file type');
   const d = new Date();
   const name = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.${ext}`;
 
+  if (!supabase && config.onVercel) {
+    throw new Error('Photo uploads on Vercel need Supabase Storage. Add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel (see VERCEL.md).');
+  }
   if (supabase) {
     const { error } = await supabase.storage.from(config.supabase.bucket)
       .upload(name, file.buffer, { contentType: file.mimetype, cacheControl: '31536000', upsert: false });
@@ -33,4 +54,4 @@ async function saveImage(file) {
   return `/uploads/${name}`;
 }
 
-module.exports = { saveImage, saveFile: saveImage, ACCEPTED_TYPES: Object.keys(EXT), VIDEO_TYPES: Object.keys(VIDEO_EXT), storageMode: supabase ? 'supabase' : 'local' };
+module.exports = { saveImage, saveFile: saveImage, directUploadUrl, ACCEPTED_TYPES: Object.keys(EXT), VIDEO_TYPES: Object.keys(VIDEO_EXT), storageMode: supabase ? 'supabase' : 'local' };

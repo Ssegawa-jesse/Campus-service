@@ -105,7 +105,12 @@ async function sendMail({ to, subject, html, text, replyTo }) {
 
 // Fire-and-forget so a slow mail server never delays the visitor's response.
 function queueMail(message) {
-  sendMail(message).catch((err) => console.error('[mail] failed:', message.subject, '-', err.message));
+  const job = sendMail(message).catch((err) => console.error('[mail] failed:', message.subject, '-', err.message));
+  // On Vercel the function would be frozen right after replying; waitUntil lets the email finish first.
+  if (config.onVercel) {
+    try { require('@vercel/functions').waitUntil(job); } catch { /* not available locally */ }
+  }
+  return job;
 }
 
 // Called when the email settings are saved: old errors belonged to the old settings.

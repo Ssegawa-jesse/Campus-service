@@ -4,11 +4,14 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true
 
 const list = (v, d) => (v || d).split(',').map((s) => s.trim()).filter(Boolean);
 const isProd = process.env.NODE_ENV === 'production';
+const onVercel = Boolean(process.env.VERCEL);
 
 const config = {
   isProd,
+  onVercel,
   port: Number(process.env.PORT) || 3000,
-  siteUrl: (process.env.SITE_URL || `http://localhost:${Number(process.env.PORT) || 3000}`).replace(/\/$/, ''),
+  // On Vercel the address is known automatically; SITE_URL (your own domain) wins when set.
+  siteUrl: (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : `http://localhost:${Number(process.env.PORT) || 3000}`)).replace(/\/$/, ''),
 
   company: {
     name: 'Freeport Safaris East African Ltd',

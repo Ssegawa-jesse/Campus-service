@@ -4,3 +4,4 @@ server/data/
 public/uploads/*
 !public/uploads/.gitkeep
 *.log
+.vercel
