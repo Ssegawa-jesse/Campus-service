@@ -192,6 +192,7 @@
           <form class="top-search" action="/tours.html" role="search"><label for="topQ" class="visually-hidden">Search tours</label><input id="topQ" name="q" placeholder="Search safaris…"><button aria-label="Search"><i class="bi bi-search"></i></button></form>
           <a href="/wishlist.html" title="My wishlist"><i class="bi bi-heart me-1"></i>Wishlist <span class="wish-count badge rounded-pill bg-warning text-dark"></span></a>
           <a href="/payments.html"><i class="bi bi-credit-card me-1"></i>Make a payment</a>
+          <a href="/admin/login" class="top-login"><i class="bi bi-person-circle me-1"></i>Login</a>
           <label class="visually-hidden" for="langSel">Language</label>
           <select id="langSel" class="lang-select" aria-label="Translate this page">
             <option value="">🌐 English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="pt">Português</option><option value="ru">Русский</option><option value="zh-CN">中文</option><option value="ar">العربية</option><option value="sw">Kiswahili</option>
@@ -217,6 +218,7 @@
               <a class="btn btn-terra text-nowrap" href="/quote.html"><i class="bi bi-chat-square-text me-1"></i>Request a Quote</a>
               <button class="btn btn-outline-green d-xl-none d-xxl-inline-block" data-book=""><i class="bi bi-calendar-check me-1"></i>Book</button>
             </li>
+            <li class="nav-item d-md-none mt-2"><a class="nav-link" href="/admin/login"><i class="bi bi-person-circle me-1"></i>Staff &amp; operator login</a></li>
           </ul>
         </div>
       </div></nav>`;

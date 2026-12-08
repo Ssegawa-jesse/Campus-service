@@ -295,3 +295,6 @@ body { top: 0 !important; }
 .day-card .day-img { max-height: 420px; }
 @media (min-width: 768px) { .day-card .col-md-5 { max-height: none; } .day-card .day-img { max-height: none; height: 100%; } }
 .btn-outline-green.active, .btn-outline-green:active { background: var(--fs-green); color: #fff; border-color: var(--fs-green); }
+
+.topbar .top-login { background: var(--fs-terra); padding: 3px 12px; border-radius: 999px; font-weight: 600; }
+.topbar .top-login:hover { background: var(--fs-terra-dark); color: #fff; }
