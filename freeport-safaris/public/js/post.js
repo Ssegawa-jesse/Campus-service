@@ -22,8 +22,18 @@
     document.getElementById('postMeta').innerHTML = `<i class="bi bi-person me-1"></i>${esc(p.author)} · <i class="bi bi-calendar3 me-1"></i>${fmtDate(p.published_at)}`;
     const cover = document.getElementById('postCover');
     cover.src = p.cover_image; cover.alt = p.title; cover.classList.remove('d-none');
-    document.getElementById('postBody').innerHTML = p.content.split(/\n\s*\n/).map((para) => `<p>${esc(para).replace(/\n/g, '<br>')}</p>`).join('');
-    const extra = (p.images || []).filter((i) => i !== p.cover_image);
+    // Story text: blank line = new paragraph, "## " = heading, ![caption](photo) = photo, **bold**.
+    const inline = new Set();
+    const safeUrl = (u) => (/^(https?:\/\/|\/)/.test(u) ? u : '');
+    const fmt = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    document.getElementById('postBody').innerHTML = p.content.split(/\n\s*\n/).map((block) => {
+      const b = block.trim();
+      const img = b.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+      if (img && safeUrl(img[2])) { inline.add(img[2]); return `<figure><img src="${esc(img[2])}" alt="${esc(img[1])}" loading="lazy">${img[1] ? `<figcaption>${esc(img[1])}</figcaption>` : ''}</figure>`; }
+      if (b.startsWith('## ')) return `<h2>${esc(b.slice(3))}</h2>`;
+      return `<p>${fmt(b)}</p>`;
+    }).join('');
+    const extra = (p.images || []).filter((i) => i !== p.cover_image && !inline.has(i));
     document.getElementById('postGallery').innerHTML = extra.map((src) => `<div class="col-6 col-md-4"><a href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="Photo from ${esc(p.title)}" loading="lazy"></a></div>`).join('');
 
     const url = location.href;

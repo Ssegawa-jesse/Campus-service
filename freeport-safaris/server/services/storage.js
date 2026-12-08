@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const config = require('../config');
 
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
+const VIDEO_EXT = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
 const localDir = path.join(__dirname, '..', '..', 'public', 'uploads');
 
 let supabase = null;
@@ -15,8 +16,8 @@ if (config.supabase.url && config.supabase.serviceKey) {
 }
 
 async function saveImage(file) {
-  const ext = EXT[file.mimetype];
-  if (!ext) throw new Error('Unsupported image type');
+  const ext = EXT[file.mimetype] || VIDEO_EXT[file.mimetype];
+  if (!ext) throw new Error('Unsupported file type');
   const d = new Date();
   const name = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${crypto.randomUUID()}.${ext}`;
 
@@ -32,4 +33,4 @@ async function saveImage(file) {
   return `/uploads/${name}`;
 }
 
-module.exports = { saveImage, ACCEPTED_TYPES: Object.keys(EXT), storageMode: supabase ? 'supabase' : 'local' };
+module.exports = { saveImage, saveFile: saveImage, ACCEPTED_TYPES: Object.keys(EXT), VIDEO_TYPES: Object.keys(VIDEO_EXT), storageMode: supabase ? 'supabase' : 'local' };

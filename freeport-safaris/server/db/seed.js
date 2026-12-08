@@ -299,6 +299,14 @@ async function seed(db) {
       await db.insert('posts', { id: id(), ...p, author: 'Freeport Safaris Team', published: true, published_at: at, created_at: at, updated_at: at });
     }
   }
+
+  // Version 3: real photos, day-by-day activities, pick-up/drop-off details, new tours and the
+  // home page video. Only touches content the team has not changed themselves.
+  const ver3 = await db.get('settings', 'seed_version');
+  if (Number(ver3?.value?.v) < 3) {
+    await upgradeToV3(db);
+    await db.update('settings', 'seed_version', { value: { v: 3 }, updated_at: now() });
+  }
   const nowIso = now();
   if ((await db.count('admins')) === 0) {
     const hash = await bcrypt.hash(config.auth.adminPassword, 10);
@@ -328,4 +336,51 @@ async function seed(db) {
   }
 }
 
-module.exports = { seed };
+const isScene = (u) => typeof u === 'string' && u.startsWith('/img/scenes/');
+
+async function upgradeToV3(db) {
+  const content = require('./tour-content');
+  for (const [slug, e] of Object.entries(content.enrich)) {
+    const t = await db.findOne('tours', { slug });
+    if (!t) continue;
+    const patch = {};
+    if (e.cover_image && isScene(t.cover_image)) patch.cover_image = e.cover_image;
+    if (e.gallery && (t.gallery || []).every(isScene)) patch.gallery = e.gallery;
+    if (e.arrival_info && !t.arrival_info) patch.arrival_info = e.arrival_info;
+    if (e.departure_info && !t.departure_info) patch.departure_info = e.departure_info;
+    // Merge day details only if the itinerary is still the original one (same day titles, no activities yet).
+    const days = t.itinerary || [];
+    if (e.itinerary && days.length === e.itinerary.length && days.every((d, i) => d.title === e.itinerary[i].title && !(d.activities || []).length)) {
+      patch.itinerary = days.map((d, i) => {
+        const extra = Object.fromEntries(Object.entries(e.itinerary[i]).filter(([, val]) => val !== '' && val !== undefined));
+        return { ...d, ...extra, day: i + 1 };
+      });
+    }
+    if (Object.keys(patch).length) await db.update('tours', t.id, { ...patch, updated_at: now() });
+  }
+  for (const t of content.newTours) {
+    if (await db.findOne('tours', { slug: t.slug })) continue;
+    const itinerary = t.itinerary.map((d, i) => ({ day: i + 1, details: '', accommodation: '', meals: '', activities: [], image: '', destination: '', ...d }));
+    await db.insert('tours', { id: id(), ...t, itinerary, active: true, created_at: now(), updated_at: now() });
+  }
+  for (const [slug, e] of Object.entries(content.postCovers)) {
+    const p = await db.findOne('posts', { slug });
+    if (p && isScene(p.cover_image)) await db.update('posts', p.id, { cover_image: e.cover_image, images: (p.images || []).every(isScene) ? e.images : p.images });
+  }
+  for (const p of content.newPosts) {
+    if (await db.findOne('posts', { slug: p.slug })) continue;
+    const at = now();
+    await db.insert('posts', { id: id(), ...p, author: 'Freeport Safaris Team', published: true, published_at: at, created_at: at, updated_at: at });
+  }
+  // Saved website settings that still use the old drawings fall back to the new photo defaults.
+  const site = await db.get('settings', 'site');
+  if (site?.value) {
+    const v = { ...site.value };
+    for (const [k, val] of Object.entries(v)) if (isScene(val)) delete v[k];
+    if (Array.isArray(v.hero_images) && v.hero_images.every(isScene)) delete v.hero_images;
+    await db.update('settings', 'site', { value: v, updated_at: now() });
+    require('../services/settings').clearCache?.();
+  }
+}
+
+module.exports = { seed, tours, moreTours, posts };

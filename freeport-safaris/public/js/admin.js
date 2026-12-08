@@ -73,7 +73,8 @@
     const set = (id, n) => { document.getElementById(id).textContent = n || ''; };
     set('bBookings', s.pendingBookings);
     if (s.role === 'operator') return s;
-    set('bModeration', s.pendingComments + s.pendingReviews);
+    set('bModeration', s.pendingComments + s.pendingReviews + (s.pendingQuestions || 0));
+    set('qPending', s.pendingQuestions);
     set('bMessages', s.unread);
     set('cPending', s.pendingComments);
     set('rPending', s.pendingReviews);
@@ -242,6 +243,69 @@
         <button class="btn btn-sm btn-outline-green" data-tedit="${t.id}">Edit</button>
         <button class="btn btn-sm btn-link text-danger" data-tdelete="${t.id}" aria-label="Delete tour"><i class="bi bi-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="7" class="text-center text-muted py-4">No tours yet.</td></tr>';
   };
+  /* Day-by-day itinerary editor: one card per day with photo, destination, story and activities. */
+  const dayEditor = document.getElementById('dayEditor');
+  function dayRow(d = {}) {
+    const div = document.createElement('div');
+    div.className = 'day-row border rounded-3 p-3 bg-white';
+    div.dataset.image = d.image || '';
+    div.innerHTML = `<div class="d-flex justify-content-between align-items-center mb-2"><strong class="day-label"></strong>
+        <div class="btn-group btn-group-sm"><button type="button" class="btn btn-outline-secondary" data-day-up aria-label="Move day up"><i class="bi bi-arrow-up"></i></button>
+        <button type="button" class="btn btn-outline-danger" data-day-del aria-label="Remove day"><i class="bi bi-trash"></i></button></div></div>
+      <div class="row g-2">
+        <div class="col-md-3"><div class="day-photo" role="button" tabindex="0" aria-label="Add or change this day's photo"></div><input type="file" accept="image/*" hidden class="d-file">
+          <button type="button" class="btn btn-sm btn-link text-danger p-0 d-remove-photo">Remove photo</button></div>
+        <div class="col-md-9 row g-2 m-0 p-0">
+          <div class="col-md-6"><input class="form-control form-control-sm d-title" placeholder="Day title, e.g. Gorilla trekking" maxlength="150" aria-label="Day title"></div>
+          <div class="col-md-6"><input class="form-control form-control-sm d-dest" placeholder="Main destination, e.g. Bwindi NP" maxlength="150" aria-label="Main destination"></div>
+          <div class="col-12"><textarea class="form-control form-control-sm d-details" rows="3" placeholder="What happens today?" maxlength="3000" aria-label="Day description"></textarea></div>
+          <div class="col-12"><textarea class="form-control form-control-sm d-acts" rows="3" placeholder="Activities, one per line (e.g. Ranger briefing at 7:30 am)" aria-label="Activities, one per line"></textarea></div>
+          <div class="col-md-7"><input class="form-control form-control-sm d-acc" placeholder="Accommodation" maxlength="200" aria-label="Accommodation"></div>
+          <div class="col-md-5"><input class="form-control form-control-sm d-meals" placeholder="Meals, e.g. Breakfast, lunch & dinner" maxlength="120" aria-label="Meals"></div>
+        </div>
+      </div>`;
+    div.querySelector('.d-title').value = d.title || '';
+    div.querySelector('.d-dest').value = d.destination || '';
+    div.querySelector('.d-details').value = d.details || '';
+    div.querySelector('.d-acts').value = (d.activities || []).join('\n');
+    div.querySelector('.d-acc').value = d.accommodation || '';
+    div.querySelector('.d-meals').value = d.meals || '';
+    renderDayPhoto(div);
+    return div;
+  }
+  function renderDayPhoto(row) {
+    const box = row.querySelector('.day-photo');
+    box.innerHTML = row.dataset.image ? `<img src="${esc(row.dataset.image)}" alt="">` : '<div><i class="bi bi-camera fs-4 d-block"></i><small>Add photo</small></div>';
+    row.querySelector('.d-remove-photo').hidden = !row.dataset.image;
+  }
+  function numberDays() { dayEditor.querySelectorAll('.day-row').forEach((r, i) => { r.querySelector('.day-label').textContent = `Day ${i + 1}`; }); }
+  function renderDays(list) { dayEditor.innerHTML = ''; list.forEach((d) => dayEditor.appendChild(dayRow(d))); numberDays(); }
+  function collectDays() {
+    return [...dayEditor.querySelectorAll('.day-row')].map((r) => ({
+      title: r.querySelector('.d-title').value, destination: r.querySelector('.d-dest').value, details: r.querySelector('.d-details').value,
+      activities: r.querySelector('.d-acts').value, accommodation: r.querySelector('.d-acc').value, meals: r.querySelector('.d-meals').value, image: r.dataset.image,
+    })).filter((d) => d.title || d.details || d.destination);
+  }
+  document.getElementById('addDay').addEventListener('click', () => { const r = dayRow(); dayEditor.appendChild(r); numberDays(); r.querySelector('.d-title').focus(); });
+  dayEditor.addEventListener('click', (e) => {
+    const row = e.target.closest('.day-row');
+    if (!row) return;
+    if (e.target.closest('[data-day-del]') && confirm('Remove this day?')) { row.remove(); numberDays(); }
+    if (e.target.closest('[data-day-up]') && row.previousElementSibling) { dayEditor.insertBefore(row, row.previousElementSibling); numberDays(); }
+    if (e.target.closest('.day-photo')) row.querySelector('.d-file').click();
+    if (e.target.closest('.d-remove-photo')) { row.dataset.image = ''; renderDayPhoto(row); }
+  });
+  dayEditor.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.day-photo')) { e.preventDefault(); e.target.closest('.day-row').querySelector('.d-file').click(); } });
+  dayEditor.addEventListener('change', async (e) => {
+    if (!e.target.classList.contains('d-file')) return;
+    const row = e.target.closest('.day-row');
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const url = await run(() => uploadOne(file), 'Day photo uploaded.');
+    if (url) { row.dataset.image = url; renderDayPhoto(row); }
+  });
+
   function openTour(t = null) {
     const f = document.getElementById('tourForm');
     f.reset();
@@ -253,8 +317,7 @@
       f.highlights.value = (t.highlights || []).join('\n');
       f.includes.value = (t.includes || []).join('\n');
       f.excludes.value = (t.excludes || []).join('\n');
-      f.itinerary.value = (t.itinerary || []).map((d) => [d.title, d.details, d.accommodation, d.meals].map((x) => x || '').join(' :: ').replace(/( :: )+$/, '')).join('\n');
-      ['group_size', 'style', 'transport'].forEach((k) => { f[k].value = t[k] || ''; });
+      ['group_size', 'style', 'transport', 'arrival_info', 'departure_info'].forEach((k) => { f[k].value = t[k] || ''; });
       f.badge.value = t.badge || '';
       f.featured.checked = !!t.featured;
       f.active.checked = t.active !== false;
@@ -262,6 +325,7 @@
     images.tour = t ? [...new Set([t.cover_image, ...(t.gallery || [])].filter(Boolean))] : [];
     coverIdx.tour = 0;
     renderImages('tour');
+    renderDays(t?.itinerary?.length ? t.itinerary : [{}]);
     tourModal().show();
   }
   document.getElementById('tourRows').addEventListener('click', async (e) => {
@@ -284,7 +348,8 @@
     const body = {
       title: f.title.value, category: f.category.value, country: f.country.value, destination: f.destination.value,
       duration_days: f.duration_days.value, price_usd: f.price_usd.value, summary: f.summary.value, description: f.description.value,
-      highlights: f.highlights.value, itinerary: f.itinerary.value, includes: f.includes.value, excludes: f.excludes.value,
+      highlights: f.highlights.value, itinerary: collectDays(), includes: f.includes.value, excludes: f.excludes.value,
+      arrival_info: f.arrival_info.value, departure_info: f.departure_info.value,
       cover_image: imgs[0] || '', gallery: imgs, featured: f.featured.checked, active: f.active.checked,
       group_size: f.group_size.value, style: f.style.value, transport: f.transport.value, badge: f.badge.value,
     };
@@ -307,6 +372,31 @@
         <button class="btn btn-sm btn-outline-green" data-pedit="${p.id}">Edit</button>
         <button class="btn btn-sm btn-link text-danger" data-pdelete="${p.id}" aria-label="Delete post"><i class="bi bi-trash"></i></button></td></tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">No posts yet. Write your first daily post!</td></tr>';
   };
+  function insertAtCursor(ta, text) {
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? start;
+    ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
+    ta.focus();
+    ta.selectionStart = ta.selectionEnd = start + text.length;
+  }
+  const storyBox = document.getElementById('pContent');
+  document.getElementById('insertPhoto').addEventListener('click', () => document.getElementById('inlinePhotoInput').click());
+  document.getElementById('inlinePhotoInput').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const url = await run(() => uploadOne(file), 'Photo added to the story.');
+    if (!url) return;
+    const caption = (prompt('Caption for this photo (optional):', '') || '').replace(/[\[\]]/g, '');
+    insertAtCursor(storyBox, `\n\n![${caption}](${url})\n\n`);
+    if (!images.post.includes(url)) { images.post.push(url); renderImages('post'); }
+  });
+  document.getElementById('insertHeading').addEventListener('click', () => insertAtCursor(storyBox, '\n\n## New heading\n\n'));
+  document.getElementById('insertBold').addEventListener('click', () => {
+    const sel = storyBox.value.slice(storyBox.selectionStart, storyBox.selectionEnd) || 'bold text';
+    insertAtCursor(storyBox, `**${sel}**`);
+  });
+
   function openPost(p = null) {
     const f = document.getElementById('postForm');
     f.reset();
@@ -350,8 +440,32 @@
   /* ---------- moderation ---------- */
   let modKind = 'comments';
   let modStatus = 'pending';
+  function renderQuestions(rows) {
+    const map = { pending: 'pending', approved: 'answered' };
+    const list = rows.filter((q) => !modStatus || q.status === map[modStatus]);
+    const label = { pending: ['bg-warning text-dark', 'Waiting for an answer'], answered: ['bg-success', 'Answered · shown on the tour'], hidden: ['bg-secondary', 'Answered privately'] };
+    document.getElementById('modList').innerHTML = list.map((q) => `<div class="mod-item bg-white ${q.status === 'pending' ? 'pending' : 'approved'}">
+      <div class="d-flex justify-content-between flex-wrap gap-2">
+        <div><strong>${esc(q.name)}</strong> <a href="mailto:${esc(q.email)}" class="small">${esc(q.email)}</a><br>
+          <small class="text-muted">${fmt(q.created_at)} · about <a href="/tours.html?tour=${encodeURIComponent(q.tour_slug || '')}#ask" target="_blank" rel="noopener">${esc(q.tour_title)}</a></small></div>
+        <span class="badge ${label[q.status]?.[0] || 'bg-secondary'} align-self-start">${label[q.status]?.[1] || esc(q.status)}</span>
+      </div>
+      <p class="mb-2 mt-2 fw-bold" style="white-space:pre-wrap"><i class="bi bi-question-circle me-1 text-terra"></i>${esc(q.question)}</p>
+      <form class="q-answer" data-q="${q.id}">
+        <textarea class="form-control form-control-sm mb-2" rows="3" required maxlength="4000" placeholder="Type your answer…" aria-label="Answer">${esc(q.answer || '')}</textarea>
+        <div class="d-flex gap-2 flex-wrap">
+          <button class="btn btn-sm btn-success" data-publish="1"><i class="bi bi-send me-1"></i>${q.answer ? 'Update answer &amp; email' : 'Answer, email &amp; show on tour'}</button>
+          <button class="btn btn-sm btn-outline-secondary" data-publish="0">Answer by email only</button>
+          ${q.status === 'answered' ? `<button type="button" class="btn btn-sm btn-outline-secondary" data-qhide="${q.id}">Hide from tour</button>` : ''}
+          ${q.status === 'hidden' && q.answer ? `<button type="button" class="btn btn-sm btn-outline-success" data-qshow="${q.id}">Show on tour</button>` : ''}
+          <button type="button" class="btn btn-sm btn-outline-danger" data-qdel="${q.id}"><i class="bi bi-trash"></i></button>
+        </div>
+      </form></div>`).join('') || `<div class="panel text-center text-muted">No questions here. ${modStatus === 'pending' ? 'All caught up! 🎉' : ''}</div>`;
+  }
+
   loaders.moderation = async () => {
     refreshBadges();
+    if (modKind === 'questions') { renderQuestions((await run(() => api('/questions'))) || []); return; }
     const rows = (await run(() => api(`/${modKind}`))) || [];
     const list = rows.filter((r) => !modStatus || r.status === modStatus);
     document.getElementById('modList').innerHTML = list.map((r) => `<div class="mod-item bg-white ${r.status}">
@@ -380,7 +494,22 @@
     document.querySelectorAll('#modFilter .btn').forEach((x) => x.classList.toggle('active', x === b));
     loaders.moderation();
   });
+  document.getElementById('modList').addEventListener('submit', async (e) => {
+    const form = e.target.closest('.q-answer');
+    if (!form) return;
+    e.preventDefault();
+    const publish = e.submitter?.dataset.publish !== '0';
+    const answer = form.querySelector('textarea').value.trim();
+    if (!answer) { toast('Please type an answer.', 'error'); return; }
+    const r = await run(() => api(`/questions/${form.dataset.q}/answer`, { method: 'POST', body: { answer, publish } }), publish ? 'Answer emailed and shown on the tour page.' : 'Answer emailed.');
+    if (r) loaders.moderation();
+  });
   document.getElementById('modList').addEventListener('click', async (e) => {
+    const qh = e.target.closest('[data-qhide]');
+    const qs = e.target.closest('[data-qshow]');
+    const qd = e.target.closest('[data-qdel]');
+    if (qh || qs) { await run(() => api(`/questions/${(qh || qs).dataset.qhide || (qh || qs).dataset.qshow}`, { method: 'PATCH', body: { status: qh ? 'hidden' : 'answered' } }), qh ? 'Hidden from the tour page.' : 'Shown on the tour page.'); loaders.moderation(); return; }
+    if (qd) { if (confirm('Delete this question?')) { await run(() => api(`/questions/${qd.dataset.qdel}`, { method: 'DELETE' }), 'Deleted.'); loaders.moderation(); } return; }
     const ap = e.target.closest('[data-mapprove]');
     const up = e.target.closest('[data-munpub]');
     const del = e.target.closest('[data-mdelete]');
@@ -568,12 +697,75 @@
     if (e.target.closest('[data-faq-up]') && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
   });
 
+  // Home page video
+  let heroVideo = '';
+  document.getElementById('changeVideo').addEventListener('click', () => document.getElementById('videoInput').click());
+  document.getElementById('videoInput').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 80 * 1024 * 1024) { toast('That video is larger than 80 MB. Please use a shorter or smaller clip.', 'error'); return; }
+    const status = document.getElementById('videoStatus');
+    status.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Uploading video…';
+    const fd = new FormData();
+    fd.append('video', file);
+    const r = await run(() => api('/upload-video', { method: 'POST', form: fd }), 'Video uploaded. Press "Save website changes" to publish it.');
+    if (r) { heroVideo = r.url; document.getElementById('videoPreview').src = r.url; status.textContent = file.name; document.getElementById('sVideoOn').checked = true; }
+    else status.textContent = 'Upload failed';
+  });
+
+  // Team members (no login) shown on the About page
+  const memberEditor = document.getElementById('memberEditor');
+  function memberRow(m = {}) {
+    const div = document.createElement('div');
+    div.className = 'member-row border rounded-3 p-2 bg-white d-flex gap-2 align-items-start';
+    div.dataset.photo = m.photo || '';
+    div.innerHTML = `<div class="person-photo m-photo" role="button" tabindex="0" aria-label="Change photo"></div><input type="file" accept="image/*" hidden class="m-file">
+      <div class="flex-grow-1 row g-1 m-0"><div class="col-sm-6 p-0 pe-sm-1"><input class="form-control form-control-sm mn" placeholder="Name" maxlength="100" aria-label="Name"></div>
+        <div class="col-sm-6 p-0"><input class="form-control form-control-sm mr" placeholder="Role, e.g. Driver guide" maxlength="100" aria-label="Role"></div>
+        <div class="col-12 p-0"><input class="form-control form-control-sm mb" placeholder="Short bio (optional)" maxlength="400" aria-label="Short bio"></div></div>
+      <div class="btn-group-vertical btn-group-sm"><button type="button" class="btn btn-outline-secondary" data-m-up aria-label="Move up"><i class="bi bi-arrow-up"></i></button><button type="button" class="btn btn-outline-danger" data-m-del aria-label="Remove person"><i class="bi bi-trash"></i></button></div>`;
+    div.querySelector('.mn').value = m.name || '';
+    div.querySelector('.mr').value = m.role || '';
+    div.querySelector('.mb').value = m.bio || '';
+    renderMemberPhoto(div);
+    return div;
+  }
+  function renderMemberPhoto(row) {
+    row.querySelector('.m-photo').innerHTML = row.dataset.photo ? `<img src="${esc(row.dataset.photo)}" alt="">` : '<i class="bi bi-camera"></i>';
+  }
+  function renderMembers(list) { memberEditor.innerHTML = ''; list.forEach((m) => memberEditor.appendChild(memberRow(m))); }
+  document.getElementById('addMember').addEventListener('click', () => { const r = memberRow(); memberEditor.appendChild(r); r.querySelector('.mn').focus(); });
+  memberEditor.addEventListener('click', (e) => {
+    const row = e.target.closest('.member-row');
+    if (!row) return;
+    if (e.target.closest('[data-m-del]')) row.remove();
+    if (e.target.closest('[data-m-up]') && row.previousElementSibling) memberEditor.insertBefore(row, row.previousElementSibling);
+    if (e.target.closest('.m-photo')) row.querySelector('.m-file').click();
+  });
+  memberEditor.addEventListener('change', async (e) => {
+    if (!e.target.classList.contains('m-file')) return;
+    const row = e.target.closest('.member-row');
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const url = await run(() => uploadOne(file), 'Photo uploaded. Press "Save website changes" to publish it.');
+    if (url) { row.dataset.photo = url; renderMemberPhoto(row); }
+  });
+
   loaders.site = async () => {
     const s = await run(() => api('/settings/site'));
     if (!s) return;
     const f = document.getElementById('siteForm');
     ['hero_eyebrow', 'hero_title', 'hero_subtitle', 'cta_title', 'cta_text', 'deal_note', 'deposit_percent', 'bank_name', 'bank_branch', 'bank_swift', 'bank_account_name', 'bank_account_number', 'mobile_money', 'card_payment_url', 'payment_notes', 'terms_text'].forEach((k) => { f[k].value = s[k] || ''; });
     renderFaqs(s.faqs || []);
+    renderMembers(s.team_members || []);
+    heroVideo = s.hero_video || '';
+    document.getElementById('sVideoOn').checked = s.hero_video_on !== false;
+    const vp = document.getElementById('videoPreview');
+    vp.src = heroVideo;
+    vp.poster = s.hero_video_poster || '';
+    document.getElementById('videoStatus').textContent = heroVideo ? heroVideo.split('/').pop() : 'No video yet';
     images.hero = [...(s.hero_images || [])];
     coverIdx.hero = 0;
     renderImages('hero');
@@ -585,6 +777,9 @@
     const body = { hero_images: orderedImages('hero'), ...singles };
     ['hero_eyebrow', 'hero_title', 'hero_subtitle', 'cta_title', 'cta_text', 'deal_note', 'deposit_percent', 'bank_name', 'bank_branch', 'bank_swift', 'bank_account_name', 'bank_account_number', 'mobile_money', 'card_payment_url', 'payment_notes', 'terms_text'].forEach((k) => { body[k] = f[k].value; });
     body.faqs = [...document.querySelectorAll('#faqEditor .faq-row')].map((r) => ({ q: r.querySelector('.fq').value, a: r.querySelector('.fa').value }));
+    body.team_members = [...document.querySelectorAll('#memberEditor .member-row')].map((r) => ({ name: r.querySelector('.mn').value, role: r.querySelector('.mr').value, bio: r.querySelector('.mb').value, photo: r.dataset.photo || '' }));
+    body.hero_video = heroVideo;
+    body.hero_video_on = document.getElementById('sVideoOn').checked;
     const r = await run(() => api('/settings/site', { method: 'PUT', body }), 'Website updated! Refresh the website to see the changes.');
     if (r) loaders.site();
   });

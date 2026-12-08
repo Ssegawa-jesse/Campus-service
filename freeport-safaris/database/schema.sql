@@ -28,6 +28,8 @@ create table if not exists tours (
   style text,
   transport text,
   badge text,
+  arrival_info text,
+  departure_info text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -59,6 +61,20 @@ create table if not exists comments (
   created_at timestamptz not null default now()
 );
 create index if not exists comments_post_idx on comments (post_id, status);
+
+-- Public questions about a tour ("Inquiries" tab); shown once answered.
+create table if not exists tour_questions (
+  id uuid primary key default gen_random_uuid(),
+  tour_id uuid references tours(id) on delete cascade,
+  name text not null,
+  email text not null,
+  question text not null,
+  answer text,
+  answered_by text,
+  status text not null default 'pending' check (status in ('pending', 'answered', 'hidden')),
+  created_at timestamptz not null default now(),
+  answered_at timestamptz
+);
 
 create table if not exists reviews (
   id uuid primary key default gen_random_uuid(),
@@ -138,6 +154,8 @@ alter table tours add column if not exists group_size text;
 alter table tours add column if not exists style text;
 alter table tours add column if not exists transport text;
 alter table tours add column if not exists badge text;
+alter table tours add column if not exists arrival_info text;
+alter table tours add column if not exists departure_info text;
 alter table messages add column if not exists replies jsonb not null default '[]';
 alter table admins add column if not exists status text not null default 'approved';
 alter table admins add column if not exists title text;
@@ -161,3 +179,4 @@ alter table bookings enable row level security;
 alter table messages enable row level security;
 alter table admins enable row level security;
 alter table settings enable row level security;
+alter table tour_questions enable row level security;

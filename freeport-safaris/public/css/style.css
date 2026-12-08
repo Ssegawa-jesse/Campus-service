@@ -250,3 +250,48 @@ h1, h2, h3, h4, .font-display { font-family: 'Playfair Display', Georgia, serif;
   .site-nav .nav-link { padding: .5rem .6rem !important; font-size: .95rem; }
   .site-nav .brand-text strong { font-size: 1.05rem; }
 }
+
+/* WhatsApp "click to chat" pill */
+.wa-pill { display: inline-flex; align-items: center; gap: 0; border: 0; background: transparent; padding: 0; }
+.wa-pill .wa-label { background: #25D366; color: #fff; font-weight: 700; font-size: .95rem; padding: 8px 16px; border-radius: 10px; margin-right: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.wa-pill .wa-icon { width: 58px; height: 58px; border-radius: 50%; background: #25D366; color: #fff; display: grid; place-items: center; font-size: 1.8rem; box-shadow: 0 10px 25px rgba(0,0,0,.25); transition: transform .2s; }
+.wa-pill:hover .wa-icon { transform: scale(1.07); }
+@media (max-width: 575px) { .wa-pill .wa-label { display: none; } }
+.wa-menu .wa-avatar { width: 40px; height: 40px; border-radius: 50%; background: #25D366; color: #fff; display: grid; place-items: center; font-size: 1.3rem; flex-shrink: 0; }
+/* Wishlist heart */
+.tour-card { position: relative; }
+.wish-btn { position: absolute; top: 52px; right: 14px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.95); color: #c0392b; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.15); }
+.wish-btn.active { background: #c0392b; color: #fff; }
+/* Language selector */
+.lang-select { background: rgba(255,255,255,.12); color: #fff; border: 0; border-radius: 999px; font-size: .8rem; padding: 3px 8px; }
+.lang-select option { color: #000; }
+body { top: 0 !important; }
+.skiptranslate iframe, .goog-te-banner-frame { display: none !important; }
+/* Hero video */
+.hero-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.hero-video-toggle { position: absolute; z-index: 3; right: 18px; top: 18px; width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,.5); background: rgba(0,0,0,.35); color: #fff; display: grid; place-items: center; }
+/* Tour detail (day plan, reviews, questions) */
+.day-card { border: 1px solid var(--fs-line); border-radius: 16px; overflow: hidden; background: #fff; }
+.day-card .day-img { width: 100%; height: 100%; min-height: 200px; object-fit: cover; }
+.day-card .day-num { display: inline-block; background: var(--fs-green); color: #fff; font-weight: 700; border-radius: 999px; padding: .2rem .8rem; font-size: .8rem; }
+.day-card .meta-row { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; font-size: .88rem; padding-top: .8rem; border-top: 1px dashed var(--fs-line); margin-top: .8rem; }
+.tour-endpoint { background: var(--fs-green-soft); border-radius: 14px; padding: 16px 18px; }
+.rating-big { font-size: 3rem; font-weight: 800; color: var(--fs-green); line-height: 1; }
+.rating-bar { height: 8px; background: #eee; border-radius: 99px; overflow: hidden; flex: 1; }
+.rating-bar span { display: block; height: 100%; background: var(--fs-gold); }
+.qa-item { border-left: 3px solid var(--fs-green); background: var(--fs-cream); border-radius: 0 12px 12px 0; padding: 12px 16px; }
+.sticky-book { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1050; background: #fff; box-shadow: 0 -6px 20px rgba(0,0,0,.12); padding: 10px 0; transform: translateY(110%); transition: transform .25s; }
+.sticky-book.show { transform: none; }
+.tour-tabs { position: sticky; top: 84px; z-index: 5; background: #fff; padding: 8px 0; }
+/* Blog inline photos */
+.article-body figure { margin: 1.5rem 0; }
+.article-body figure img { width: 100%; border-radius: 14px; }
+.article-body figcaption { font-size: .88rem; color: var(--fs-muted); text-align: center; margin-top: .4rem; }
+.article-body h2 { font-size: 1.5rem; margin: 2rem 0 .8rem; }
+@media (min-width: 992px) { .row-cols-lg-7 > * { flex: 0 0 auto; width: 14.2857%; } }
+.article-body figure { text-align: center; }
+.article-body figure img { width: auto; max-width: 100%; max-height: 620px; object-fit: contain; }
+.tour-tabs .nav-link { white-space: nowrap; }
+.day-card .day-img { max-height: 420px; }
+@media (min-width: 768px) { .day-card .col-md-5 { max-height: none; } .day-card .day-img { max-height: none; height: 100%; } }
+.btn-outline-green.active, .btn-outline-green:active { background: var(--fs-green); color: #fff; border-color: var(--fs-green); }

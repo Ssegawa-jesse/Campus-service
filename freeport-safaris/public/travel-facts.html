@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>East African Travel Facts | Freeport Safaris East African Ltd</title>
+  <meta name="description" content="Key travel facts for Uganda, Rwanda, Kenya, Tanzania, Zanzibar and Burundi: capitals, airports, currencies, languages, plugs, best time to visit and top experiences.">
+  <meta property="og:title" content="East African Travel Facts | Freeport Safaris East African Ltd">
+  <meta property="og:description" content="Key travel facts for Uganda, Rwanda, Kenya, Tanzania, Zanzibar and Burundi: capitals, airports, currencies, languages, plugs, best time to visit and top experiences.">
+  <meta property="og:image" content="/img/logo.webp">
+  <meta name="theme-color" content="#1B4332">
+  <link rel="icon" href="/img/logo.webp" type="image/webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/css/style.css" rel="stylesheet">
+</head>
+<body data-page="facts">
+  <header id="site-header" style="display:contents"></header>
+  <main>
+    <section class="page-hero" data-banner="travel" style="background-image:url('/img/photos/top-of-murchison-falls-flag.jpg')">
+      <div class="container">
+        <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active" aria-current="page">East African travel facts</li></ol></nav>
+        <h1>East African travel facts</h1>
+        <p class="lead mb-0 opacity-75">Uganda, Rwanda, Kenya, Tanzania, Zanzibar and Burundi at a glance.</p>
+      </div>
+    </section>
+    <section class="section bg-cream">
+      <div class="container">
+        <div class="d-flex flex-wrap gap-2 mb-4" id="factNav"></div>
+        <div id="factList" class="d-flex flex-column gap-4"></div>
+      </div>
+    </section>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/site.js"></script>
+  <script src="/js/destinations-data.js"></script>
+  <script>
+  (() => {
+    const e = FS.esc;
+    const D = window.FS_DESTINATIONS;
+    document.getElementById("factNav").innerHTML = D.map((d) => `<a class="category-pill" href="#${d.key}">${e(d.name)}</a>`).join("");
+    FS.sitePromise.then((site) => {
+      const s = site?.settings || {};
+      const rows = [["Capital city", "capital"], ["Main international airport", "airport"], ["Currency", "currency"], ["Languages", "languages"], ["Driving side", "driving"], ["Time zone", "time"], ["Electricity &amp; plugs", "plugs"], ["Country calling code", "dial"]];
+      document.getElementById("factList").innerHTML = D.map((d, i) => `<article class="feature-box p-4 p-lg-5" id="${d.key}" style="scroll-margin-top:110px">
+        <div class="row g-4">
+          <div class="col-lg-4"><img src="${e(s[`dest_${d.key}`] || "/img/scenes/savanna.svg")}" alt="${e(d.name)}" class="w-100 rounded-4" style="aspect-ratio:4/3;object-fit:cover" loading="lazy"></div>
+          <div class="col-lg-8">
+            <p class="eyebrow mb-1">${i + 1}. ${e(d.tagline)}</p><h2 class="section-title">${e(d.name)}</h2>
+            <table class="table table-sm info-table small">${rows.map(([label, k]) => `<tr><th>${label}</th><td>${e(d.facts[k])}</td></tr>`).join("")}<tr><th>Best time to visit</th><td>${e(d.best)}</td></tr></table>
+            <div class="row g-3">
+              <div class="col-md-6"><h3 class="h6 fw-bold">Top travel experiences</h3><ul class="check-list small">${d.activities.slice(0, 6).map((a) => `<li>${e(a)}</li>`).join("")}</ul></div>
+              <div class="col-md-6"><h3 class="h6 fw-bold">Interesting facts</h3><ul class="check-list small">${(d.trivia || []).map((a) => `<li>${e(a)}</li>`).join("")}</ul></div>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mt-2"><a class="btn btn-sm btn-terra" href="/tours.html?country=${encodeURIComponent(d.name)}">${e(d.name)} tours</a><a class="btn btn-sm btn-outline-green" href="/visa.html#${d.key === "zanzibar" ? "tanzania" : d.key}">Visa information</a></div>
+          </div>
+        </div></article>`).join("");
+      if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+    });
+  })();
+  </script>
+</body>
+</html>

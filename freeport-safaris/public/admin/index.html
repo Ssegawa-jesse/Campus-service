@@ -105,6 +105,7 @@
       <ul class="nav nav-pills mb-3 gap-2">
         <li class="nav-item"><button class="nav-link active" data-mod="comments">Blog comments <span class="badge bg-warning text-dark" id="cPending"></span></button></li>
         <li class="nav-item"><button class="nav-link" data-mod="reviews">Reviews <span class="badge bg-warning text-dark" id="rPending"></span></button></li>
+        <li class="nav-item"><button class="nav-link" data-mod="questions">Tour questions <span class="badge bg-warning text-dark" id="qPending"></span></button></li>
       </ul>
       <div class="d-flex gap-2 mb-3" id="modFilter">
         <button class="btn btn-sm btn-outline-green active" data-mstatus="pending">Pending approval</button>
@@ -139,7 +140,19 @@
         <div class="row g-4">
           <div class="col-xl-7">
             <div class="panel mb-4">
-              <h2 class="h5">Home page banner (hero)</h2>
+              <div class="d-flex justify-content-between align-items-center"><h2 class="h5 mb-0">Home page video</h2>
+                <div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" id="sVideoOn"><label class="form-check-label" for="sVideoOn">Show video</label></div></div>
+              <p class="text-muted small mt-1">Plays silently behind the headline. When it is off (or a visitor's phone saves data), the photos below are shown instead. MP4, up to 80 MB; short clips of 10-30 seconds work best.</p>
+              <video id="videoPreview" class="w-100 rounded-3 bg-dark mb-2" style="max-height:260px" muted loop playsinline controls></video>
+              <div class="d-flex flex-wrap gap-2 align-items-center">
+                <button type="button" class="btn btn-sm btn-outline-green" id="changeVideo"><i class="bi bi-camera-reels me-1"></i>Upload a new video</button>
+                <input type="file" accept="video/mp4,video/webm,video/quicktime" hidden id="videoInput">
+                <span class="small text-muted" id="videoStatus"></span>
+              </div>
+              <div class="row g-3 mt-1"><div class="col-6 col-md-4"><div class="img-pick" data-key="hero_video_poster" data-label="Picture shown while the video loads"></div></div></div>
+            </div>
+            <div class="panel mb-4">
+              <h2 class="h5">Home page photos (used when the video is off)</h2>
               <p class="text-muted small">The big pictures that slide behind the headline on the home page. Drag in as many as you like; the starred one shows first.</p>
               <div class="dropzone" data-target="hero"><i class="bi bi-images fs-3 d-block"></i>Drag photos here or <u>tap to choose</u><input type="file" accept="image/*" multiple hidden></div>
               <div class="upload-preview mt-2" id="heroImages"></div>
@@ -171,6 +184,11 @@
                 <div class="col-12"><label class="form-label" for="pCard">Card payment link <small class="text-muted">(https://, optional)</small></label><input class="form-control" id="pCard" name="card_payment_url" maxlength="500" placeholder="https://"></div>
                 <div class="col-12"><label class="form-label" for="pNotes">Extra payment notes</label><textarea class="form-control" id="pNotes" name="payment_notes" rows="2" maxlength="1500"></textarea></div>
               </div>
+            </div>
+            <div class="panel mt-4">
+              <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Team members on the About page</h2><button type="button" class="btn btn-sm btn-outline-green" id="addMember"><i class="bi bi-plus-lg me-1"></i>Add person</button></div>
+              <p class="text-muted small">Guides, drivers and planners who do not need a login. People with dashboard accounts manage their own photo under My profile.</p>
+              <div id="memberEditor" class="d-flex flex-column gap-2"></div>
             </div>
             <div class="panel mt-4">
               <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">FAQs</h2><button type="button" class="btn btn-sm btn-outline-green" id="addFaq"><i class="bi bi-plus-lg me-1"></i>Add question</button></div>
@@ -324,7 +342,13 @@
         <div class="col-md-4"><label class="form-label" for="tStyle">Safari type</label><input class="form-control" id="tStyle" name="style" list="styleList" maxlength="60"><datalist id="styleList"><option>Luxury</option><option>Midrange</option><option>Budget</option><option>Family</option><option>Honeymoon</option><option>Birding</option></datalist></div>
         <div class="col-md-4"><label class="form-label" for="tGroup">Group size</label><input class="form-control" id="tGroup" name="group_size" maxlength="60" placeholder="e.g. 2-7 people"></div>
         <div class="col-md-4"><label class="form-label" for="tTransport">Transport</label><input class="form-control" id="tTransport" name="transport" maxlength="80" placeholder="e.g. Private 4x4 Land Cruiser"></div>
-        <div class="col-12"><label class="form-label" for="tItin">Itinerary <small class="text-muted">(one day per line: <code>Title :: details :: where you stay :: meals</code>; the last two are optional)</small></label><textarea class="form-control" id="tItin" name="itinerary" rows="5" placeholder="Kampala to Bwindi :: Drive south-west… :: Mid-range lodge in Bwindi :: Breakfast, lunch &amp; dinner"></textarea></div>
+        <div class="col-md-6"><label class="form-label" for="tArrival">Arrival / pick-up information</label><textarea class="form-control" id="tArrival" name="arrival_info" rows="2" maxlength="1000" placeholder="e.g. Pick-up from your hotel in Kampala or Entebbe Airport."></textarea></div>
+        <div class="col-md-6"><label class="form-label" for="tDeparture">End of tour / drop-off information</label><textarea class="form-control" id="tDeparture" name="departure_info" rows="2" maxlength="1000" placeholder="e.g. Drop-off at your hotel or Entebbe Airport."></textarea></div>
+        <div class="col-12">
+          <div class="d-flex justify-content-between align-items-center mb-2"><span class="form-label mb-0 fw-bold">Day-by-day itinerary</span><button type="button" class="btn btn-sm btn-outline-green" id="addDay"><i class="bi bi-plus-lg me-1"></i>Add day</button></div>
+          <p class="small text-muted mb-2">For each day add a photo, the main destination, a description and the activities, so travellers know exactly what they will do.</p>
+          <div id="dayEditor" class="d-flex flex-column gap-3"></div>
+        </div>
         <div class="col-md-6"><label class="form-label" for="tInc">Included <small class="text-muted">(one per line)</small></label><textarea class="form-control" id="tInc" name="includes" rows="3"></textarea></div>
         <div class="col-md-6"><label class="form-label" for="tExc">Not included <small class="text-muted">(one per line)</small></label><textarea class="form-control" id="tExc" name="excludes" rows="3"></textarea></div>
         <div class="col-12"><span class="form-label d-block">Photos <small class="text-muted">(first photo, or the one you star, is the cover)</small></span>
@@ -349,7 +373,14 @@
         <div class="col-md-8"><label class="form-label" for="pTitle">Title *</label><input class="form-control" id="pTitle" name="title" required maxlength="200"></div>
         <div class="col-md-4"><label class="form-label" for="pCat">Category</label><input class="form-control" id="pCat" name="category" list="postCats" maxlength="60" placeholder="Safari Diaries"><datalist id="postCats"><option>Safari Diaries</option><option>Travel Tips</option><option>Wildlife</option><option>Culture</option><option>News</option></datalist></div>
         <div class="col-12"><label class="form-label" for="pExcerpt">Short excerpt <small class="text-muted">(optional, auto-generated if empty)</small></label><input class="form-control" id="pExcerpt" name="excerpt" maxlength="400"></div>
-        <div class="col-12"><label class="form-label" for="pContent">Story * <small class="text-muted">(leave a blank line between paragraphs)</small></label><textarea class="form-control" id="pContent" name="content" rows="10" required></textarea></div>
+        <div class="col-12"><div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-1"><label class="form-label mb-0" for="pContent">Story *</label>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Story tools">
+              <button type="button" class="btn btn-outline-green" id="insertPhoto"><i class="bi bi-image me-1"></i>Insert photo here</button>
+              <button type="button" class="btn btn-outline-secondary" id="insertHeading"><i class="bi bi-type-h2 me-1"></i>Heading</button>
+              <button type="button" class="btn btn-outline-secondary" id="insertBold"><i class="bi bi-type-bold"></i></button>
+            </div><input type="file" accept="image/*" hidden id="inlinePhotoInput"></div>
+          <textarea class="form-control" id="pContent" name="content" rows="14" required></textarea>
+          <div class="form-text">Put the cursor where you want a photo and press <strong>Insert photo here</strong>, so text and photos follow each other. Leave a blank line between paragraphs. <code>## </code> starts a heading and <code>**words**</code> makes words bold. Edit the text inside <code>![...]</code> to change a photo's caption.</div></div>
         <div class="col-12"><span class="form-label d-block">Photos</span>
           <div class="dropzone" data-target="post"><i class="bi bi-camera fs-3 d-block"></i>Drag photos here or <u>tap to choose</u> (you can select many at once)<input type="file" accept="image/*" multiple hidden></div>
           <div class="upload-preview mt-2" id="postImages"></div></div>

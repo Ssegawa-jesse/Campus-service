@@ -24,11 +24,25 @@ Built with HTML5, CSS3, Bootstrap 5 and plain JavaScript (Fetch API) on the fron
 | Team and partner operators shown with their photos | **My profile**: everyone can change their own photo, details and password |
 
 ### Pages
-Home · About Us · Safari Vehicles · Gallery · Tours (filter by country, safari type, experience, length, price and deals) · Tour details (key facts, day-by-day stays and meals, photos, reviews, related tours) · Compare Trips · Destinations (Uganda, Rwanda, Kenya, Tanzania, Zanzibar, Burundi) · Travel Guide (visas, health, insurance, money, climate, packing list, trekking tips, travel facts) · FAQs · Payment Methods · Booking Conditions · Request a Quote · Blog · Contact · Become a Partner Operator.
+Home · About Us · Safari Vehicles · Gallery · Wishlist · Visa Application Guide · East African Travel Facts · Privacy Policy · Tours (filter by country, safari type, experience, length, price and deals) · Tour details (key facts, day-by-day stays and meals, photos, reviews, related tours) · Compare Trips · Destinations (Uganda, Rwanda, Kenya, Tanzania, Zanzibar, Burundi) · Travel Guide (visas, health, insurance, money, climate, packing list, trekking tips, travel facts) · FAQs · Payment Methods · Booking Conditions · Request a Quote · Blog · Contact · Become a Partner Operator.
 
 Under **Website images & text** in the dashboard you can also change the destination pictures, the about and vehicle photos, the "Deal of the day" note, **payment details** (deposit %, bank, mobile money, card link), the **FAQs** and the **booking conditions**. Payment details start empty, so fill them in before going live. Please also check the booking conditions text against your own policies.
 
 To put a tour on the home page under "Deal of the day", edit it and choose the **Deal of the day** label. The other labels are Best seller, Best value and Editor choice.
+
+### Tour pages (like the big safari sites)
+Each tour has tabs for **Description**, **Additional information**, **Photos**, **Reviews**, **More offers**, **Booking policies** and **Inquiries**.
+- The Description tab shows the pick-up details, then one card per day (photo, main destination, what happens, the day's activities, accommodation and meals), then the drop-off details.
+- Reviews show the average stars and how many people gave each star rating.
+- In the Inquiries tab, visitors ask a public question about the trip. Answer it in **Comments & reviews → Tour questions**: the asker is emailed, and you choose whether the answer is shown on the tour.
+- A booking bar stays at the bottom of the screen while visitors scroll.
+- In the dashboard, the tour form has a **day-by-day editor**: add a photo, main destination, description and activities for every day.
+
+### Home page video and photos
+The home page plays a silent background video. Change it, or switch it off, in **Website images & text → Home page video**. When the video is off, or a visitor's phone is saving data, the home page photos slide instead. The company photos are in `public/img/photos/`.
+
+### Blog posts with photos inside the story
+In the blog editor, put the cursor where you want a photo and press **Insert photo here**. The photo appears at that spot in the story, between paragraphs. **Heading** and **B** add headings and bold text.
 
 ### Partner operators
 1. A tour company applies at `/operators.html`. Both admins get an email.

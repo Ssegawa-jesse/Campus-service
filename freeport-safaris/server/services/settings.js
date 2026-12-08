@@ -9,20 +9,24 @@ const DEFAULT_SITE = {
   hero_eyebrow: 'Freeport Safaris East African Ltd',
   hero_title: 'Discover the wild heart of East Africa',
   hero_subtitle: 'Gorilla treks in misty forests, the thunder of Murchison Falls and endless savanna sunsets. Tailor-made safaris planned by a local team in Kampala.',
-  hero_images: ['/img/scenes/savanna.svg', '/img/scenes/gorilla.svg', '/img/scenes/falls.svg', '/img/scenes/lake.svg'],
-  banner_tours: '/img/scenes/savanna.svg',
-  banner_blog: '/img/scenes/nile.svg',
-  banner_contact: '/img/scenes/mountains.svg',
-  banner_operators: '/img/scenes/crater.svg',
+  // Background video at the top of the home page. The photos below are used when it is off.
+  hero_video: '/video/uganda-pearl-of-africa.mp4',
+  hero_video_poster: '/video/hero-poster.jpg',
+  hero_video_on: true,
+  hero_images: ['/img/photos/murchison-falls-boat-cruise.jpg', '/img/photos/kazinga-channel-elephants.jpg', '/img/photos/game-drive-lions.jpg', '/img/photos/top-of-murchison-falls-flag.jpg'],
+  banner_tours: '/img/photos/open-vehicle-savanna.jpg',
+  banner_blog: '/img/photos/sipi-falls-view.jpg',
+  banner_contact: '/img/photos/equator-uganda.jpg',
+  banner_operators: '/img/photos/safari-van-park-gate.jpg',
   cta_title: 'Not sure where to start?',
   cta_text: 'Ask Freeport AI, chat with us on WhatsApp, or send a custom trip request. We reply fast.',
-  banner_about: '/img/scenes/savanna.svg',
-  banner_travel: '/img/scenes/mountains.svg',
-  about_image: '/img/scenes/gorilla.svg',
-  vehicle_image: '/img/scenes/savanna.svg',
-  dest_uganda: '/img/scenes/gorilla.svg',
-  dest_rwanda: '/img/scenes/mountains.svg',
-  dest_kenya: '/img/scenes/savanna.svg',
+  banner_about: '/img/photos/safari-vans-road.jpg',
+  banner_travel: '/img/photos/wagagai-peak.jpg',
+  about_image: '/img/photos/safari-van-group.jpg',
+  vehicle_image: '/img/photos/game-drive-lions.jpg',
+  dest_uganda: '/img/photos/murchison-falls-boat-cruise.jpg',
+  dest_rwanda: '/img/photos/mountain-gorilla.jpg',
+  dest_kenya: '/img/photos/giraffe-centre-nairobi.jpg',
   dest_tanzania: '/img/scenes/crater.svg',
   dest_zanzibar: '/img/scenes/lake.svg',
   dest_burundi: '/img/scenes/nile.svg',
@@ -39,6 +43,8 @@ const DEFAULT_SITE = {
   payment_notes: '',
   // Booking conditions shown on /terms.html. Lines starting with "## " become headings.
   terms_text: "## 1. Making a booking\nA booking is confirmed when we have received your deposit and sent you a written confirmation. Please check that all names, dates and passport details are correct when you receive it.\n\n## 2. Deposit and balance\nA deposit is due to confirm your safari (see our Payment Methods page for the current amount). The balance is due before you travel, on the date shown on your invoice. If the balance is not paid on time we may treat the booking as cancelled.\n\n## 3. Permits\nGorilla and chimpanzee permits are bought from the park authorities as soon as you book, so their cost is usually paid in full at the time of booking. Permits are issued by the Uganda Wildlife Authority (or the relevant authority in other countries) and their rules on refunds and date changes apply.\n\n## 4. Prices\nPrices are per person in US dollars unless stated otherwise. They are based on the number of travellers, dates and accommodation in your quote. Changes in park fees, permit prices or taxes set by governments may affect the final price; we will always tell you before you pay.\n\n## 5. Changes by you\nWe will always try to help if you need to change your dates or itinerary. Changes depend on availability and any extra costs charged by lodges, airlines or parks.\n\n## 6. Cancellations by you\nPlease tell us in writing as soon as possible if you need to cancel. Cancellation charges depend on how close to your travel date you cancel and on the amounts already paid to lodges, airlines and park authorities. The charges that apply to your trip are shown on your confirmation.\n\n## 7. Changes or cancellations by us\nVery rarely we may need to change your itinerary because of weather, road conditions, safety or events outside our control. We will offer a similar alternative of equal value, or a refund of the affected services.\n\n## 8. Travel documents, health and insurance\nYou are responsible for having a valid passport, visas and the vaccinations required to enter each country. Comprehensive travel insurance that covers medical treatment, evacuation and cancellation is strongly recommended.\n\n## 9. Your safety\nPlease follow your guide's instructions and park rules at all times, especially near wild animals. Activities such as trekking and rafting carry natural risks and are undertaken at your own choice.\n\n## 10. Questions\nIf you have any questions about these conditions, please contact us before you book.",
+  // Extra team members shown on the About page (guides, drivers, planners) who do not need a login.
+  team_members: [],
   faqs: [
     { q: 'When is the best time to visit Uganda?', a: 'Uganda can be visited all year. The drier months, June to September and December to February, are the most popular for gorilla trekking and game drives. The green seasons (March to May and October to November) are quieter, lush and often cheaper.' },
     { q: 'How fit do I need to be for gorilla trekking?', a: 'A reasonable level of fitness is enough. Treks can take 1 to 6 hours over steep, muddy ground. Porters can carry your bag and help you on difficult sections, and walking sticks are provided.' },
@@ -60,7 +66,7 @@ const TEXT_LIMITS = {
 const TEXT_KEYS = Object.keys(TEXT_LIMITS);
 // Values that may be cleared (payment details start empty).
 const CLEARABLE = ['deposit_percent', 'bank_name', 'bank_branch', 'bank_account_name', 'bank_account_number', 'bank_swift', 'mobile_money', 'payment_notes'];
-const IMAGE_KEYS = ['logo', 'banner_tours', 'banner_blog', 'banner_contact', 'banner_operators', 'banner_about', 'banner_travel',
+const IMAGE_KEYS = ['hero_video', 'hero_video_poster', 'logo', 'banner_tours', 'banner_blog', 'banner_contact', 'banner_operators', 'banner_about', 'banner_travel',
   'about_image', 'vehicle_image', 'dest_uganda', 'dest_rwanda', 'dest_kenya', 'dest_tanzania', 'dest_zanzibar', 'dest_burundi'];
 
 let siteCache = null;
@@ -106,6 +112,13 @@ async function saveSite(input) {
   }
   if (next.deposit_percent && !/^\d{1,3}$/.test(next.deposit_percent)) next.deposit_percent = '';
   if (input.card_payment_url !== undefined) next.card_payment_url = /^https:\/\//.test(input.card_payment_url) && input.card_payment_url.length < 500 ? input.card_payment_url : '';
+  if (input.hero_video_on !== undefined) next.hero_video_on = Boolean(input.hero_video_on);
+  if (Array.isArray(input.team_members)) {
+    next.team_members = input.team_members
+      .map((m) => ({ name: String(m?.name || '').trim().slice(0, 100), role: String(m?.role || '').trim().slice(0, 100), photo: okUrl(m?.photo) ? m.photo : '', bio: String(m?.bio || '').trim().slice(0, 400) }))
+      .filter((m) => m.name)
+      .slice(0, 40);
+  }
   if (Array.isArray(input.faqs)) {
     next.faqs = input.faqs
       .map((f) => ({ q: String(f?.q || '').trim().slice(0, 300), a: String(f?.a || '').trim().slice(0, 2000) }))
@@ -170,4 +183,6 @@ async function saveEmail(input) {
   return getEmail();
 }
 
-module.exports = { DEFAULT_SITE, getSite, saveSite, getEmail, saveEmail };
+const clearCache = () => { siteCache = null; emailCache = null; };
+
+module.exports = { DEFAULT_SITE, getSite, saveSite, getEmail, saveEmail, clearCache };

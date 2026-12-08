@@ -11,7 +11,7 @@ const { db } = require('../db');
 const emails = require('../services/emails');
 const settings = require('../services/settings');
 const { sendMail, mailStatus } = require('../services/mailer');
-const { saveImage, ACCEPTED_TYPES } = require('../services/storage');
+const { saveImage, ACCEPTED_TYPES, VIDEO_TYPES } = require('../services/storage');
 const { signToken, requireUser, requireAdmin, publicUser } = require('../middleware/auth');
 const v = require('../validate');
 
@@ -77,6 +77,17 @@ router.post('/upload', upload.array('images', 12), async (req, res) => {
   res.status(201).json({ urls });
 });
 
+// Videos (admins only), e.g. the home page background video.
+const uploadVideo = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 80 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => cb(VIDEO_TYPES.includes(file.mimetype) ? null : new v.ValidationError('Please choose an MP4 or WebM video.'), true),
+});
+router.post('/upload-video', requireAdmin, uploadVideo.single('video'), async (req, res) => {
+  if (!req.file) throw new v.ValidationError('Choose a video file.');
+  res.status(201).json({ url: await saveImage(req.file) });
+});
+
 /* ---------- Overview ---------- */
 async function myTourIds(req) {
   return (await db.all('tours', { where: { owner_id: req.user.id } })).map((t) => t.id);
@@ -88,14 +99,15 @@ router.get('/stats', async (req, res) => {
     const bookings = (await db.all('bookings')).filter((b) => ids.has(b.tour_id));
     return res.json({ role: 'operator', tours: tours.length, liveTours: tours.filter((t) => t.active).length, bookings: bookings.length, pendingBookings: bookings.filter((b) => b.status === 'Pending').length });
   }
-  const [bookings, pendingBookings, tours, posts, pendingComments, pendingReviews, unread, pendingOperators, toursToReview] = await Promise.all([
+  const [bookings, pendingBookings, tours, posts, pendingComments, pendingReviews, unread, pendingOperators, pendingQuestions, toursToReview] = await Promise.all([
     db.count('bookings'), db.count('bookings', { status: 'Pending' }), db.count('tours'), db.count('posts'),
     db.count('comments', { status: 'pending' }), db.count('reviews', { status: 'pending' }), db.count('messages', { is_read: false }),
     db.count('admins', { status: 'pending' }),
+    db.count('tour_questions', { status: 'pending' }),
     (await db.all('tours', { where: { active: false } })).filter((t) => t.owner_id).length,
   ]);
   const mail = await mailStatus();
-  res.json({ role: 'admin', bookings, pendingBookings, tours, posts, pendingComments, pendingReviews, unread, pendingOperators, toursToReview, mailMode: mail.mode, mailError: mail.lastError });
+  res.json({ role: 'admin', bookings, pendingBookings, tours, posts, pendingComments, pendingReviews, unread, pendingOperators, pendingQuestions, toursToReview, mailMode: mail.mode, mailError: mail.lastError });
 });
 
 /* ---------- Bookings ---------- */
@@ -136,7 +148,10 @@ function parseItinerary(input) {
   return list.slice(0, 30).map((d, i) => ({
     day: i + 1,
     title: String(d.title || `Day ${i + 1}`).slice(0, 150),
-    details: String(d.details || '').slice(0, 1500),
+    destination: String(d.destination || '').slice(0, 150),
+    details: String(d.details || '').slice(0, 3000),
+    activities: v.lines(d.activities, 15),
+    image: v.urls([d.image])[0] || '',
     accommodation: String(d.accommodation || '').slice(0, 200),
     meals: String(d.meals || '').slice(0, 120),
   }));
@@ -166,6 +181,8 @@ async function tourFromBody(body, id) {
     style: v.str(body.style, { max: 60, name: 'Safari type' }),
     transport: v.str(body.transport, { max: 80, name: 'Transport' }),
     badge: v.str(body.badge, { max: 40, name: 'Label' }),
+    arrival_info: v.str(body.arrival_info, { max: 1000, name: 'Arrival information' }),
+    departure_info: v.str(body.departure_info, { max: 1000, name: 'End of tour information' }),
     updated_at: now(),
   };
 }
@@ -302,7 +319,7 @@ async function postFromBody(body, existing) {
     title,
     slug: await uniqueSlug('posts', body.slug || title, existing?.id),
     category: v.str(body.category, { max: 60, name: 'Category' }) || 'Safari Diaries',
-    excerpt: v.str(body.excerpt, { max: 400, name: 'Excerpt' }) || `${content.replace(/\s+/g, ' ').slice(0, 180)}…`,
+    excerpt: v.str(body.excerpt, { max: 400, name: 'Excerpt' }) || `${content.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/^## /gm, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim().slice(0, 180)}…`,
     content,
     images,
     cover_image: v.urls([body.cover_image])[0] || images[0] || '/img/scenes/savanna.svg',
@@ -347,6 +364,30 @@ for (const table of ['comments', 'reviews']) {
   });
   router.delete(`/${table}/:id`, async (req, res) => res.json({ ok: await db.remove(table, req.params.id) }));
 }
+
+/* ---------- Tour questions ("Inquiries") ---------- */
+router.get('/questions', async (req, res) => {
+  const [qs, tours] = await Promise.all([db.all('tour_questions', { orderBy: 'created_at', desc: true }), db.all('tours')]);
+  const t = Object.fromEntries(tours.map((x) => [x.id, x]));
+  res.json(qs.map((q) => ({ ...q, tour_title: t[q.tour_id]?.title || '(deleted tour)', tour_slug: t[q.tour_id]?.slug })));
+});
+router.post('/questions/:id/answer', async (req, res) => {
+  const q = await db.get('tour_questions', req.params.id);
+  if (!q) return res.status(404).json({ error: 'Question not found' });
+  const answer = v.str(req.body.answer, { max: 4000, required: true, name: 'Answer' });
+  const publish = req.body.publish !== false;
+  const updated = await db.update('tour_questions', q.id, { answer, answered_by: req.user.name, status: publish ? 'answered' : 'hidden', answered_at: now() });
+  const tour = await db.get('tours', q.tour_id);
+  if (tour) emails.questionAnswered(updated, tour, req.user);
+  res.json(updated);
+});
+router.patch('/questions/:id', async (req, res) => {
+  if (!['answered', 'hidden', 'pending'].includes(req.body.status)) throw new v.ValidationError('Invalid status.');
+  const q = await db.update('tour_questions', req.params.id, { status: req.body.status });
+  if (!q) return res.status(404).json({ error: 'Question not found' });
+  res.json(q);
+});
+router.delete('/questions/:id', async (req, res) => res.json({ ok: await db.remove('tour_questions', req.params.id) }));
 
 /* ---------- Messages inbox ---------- */
 router.get('/messages', async (req, res) => res.json(await db.all('messages', { orderBy: 'created_at', desc: true })));

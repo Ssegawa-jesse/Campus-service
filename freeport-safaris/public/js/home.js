@@ -80,8 +80,26 @@
   async function loadSiteSections() {
     const data = await FS.sitePromise;
     if (!data) return;
-    const slides = data.settings?.hero_images || [];
-    if (slides.length) {
+    const st = data.settings || {};
+    // Background video (editable in the dashboard). Skipped for visitors who prefer less motion or save data.
+    const video = document.getElementById('heroVideo');
+    const lowData = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (st.hero_video_on && st.hero_video && !lowData) {
+      video.poster = st.hero_video_poster || '';
+      video.src = st.hero_video;
+      video.hidden = false;
+      video.play().catch(() => {});
+      document.getElementById('heroCarousel').classList.add('d-none');
+      const btn = document.getElementById('heroVideoToggle');
+      btn.hidden = false;
+      btn.addEventListener('click', () => {
+        if (video.paused) { video.play(); btn.innerHTML = '<i class="bi bi-pause-fill"></i>'; btn.setAttribute('aria-label', 'Pause background video'); }
+        else { video.pause(); btn.innerHTML = '<i class="bi bi-play-fill"></i>'; btn.setAttribute('aria-label', 'Play background video'); }
+      });
+      video.addEventListener('error', () => { video.hidden = true; btn.hidden = true; document.getElementById('heroCarousel').classList.remove('d-none'); });
+    }
+    const slides = st.hero_images || [];
+    if (slides.length && video.hidden) {
       document.getElementById('heroSlides').innerHTML = slides.map((src, i) => `<div class="carousel-item ${i ? '' : 'active'}"><img src="${esc(src)}" alt=""></div>`).join('');
       const el = document.getElementById('heroCarousel');
       bootstrap.Carousel.getInstance(el)?.dispose();
@@ -100,7 +118,7 @@
   }
 
   // Safaris by type, popular destinations and deals.
-  const TYPE_ICONS = { Luxury: 'bi-gem', Midrange: 'bi-house-heart', Budget: 'bi-piggy-bank', Family: 'bi-people', Honeymoon: 'bi-heart', Birding: 'bi-feather' };
+  const TYPE_ICONS = { Luxury: 'bi-gem', Midrange: 'bi-house-heart', Budget: 'bi-piggy-bank', Family: 'bi-people', Honeymoon: 'bi-heart', 'Fly-in': 'bi-airplane', Birding: 'bi-feather' };
   document.getElementById('typeChips').innerHTML = FS.STYLES.map((t) => `<div class="col"><a class="type-chip" href="/tours.html?style=${t}"><i class="bi ${TYPE_ICONS[t] || 'bi-compass'}"></i>${t}</a></div>`).join('');
   async function loadDestinationsAndDeals() {
     const [site, tours] = await Promise.all([FS.sitePromise, api('/api/tours').catch(() => [])]);

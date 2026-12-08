@@ -68,8 +68,22 @@ router.post('/operators/apply', formLimiter, async (req, res) => {
   res.status(201).json({ ok: true, message: 'Application received! We will email you as soon as your account is approved.' });
 });
 
+// Average star rating per tour from approved reviews.
+async function ratingsByTour() {
+  const out = {};
+  for (const r of await db.all('reviews', { where: { status: 'approved' } })) {
+    if (!r.tour_id) continue;
+    const o = (out[r.tour_id] ||= { sum: 0, count: 0 });
+    o.sum += r.rating;
+    o.count += 1;
+  }
+  return out;
+}
+
 router.get('/tours', async (req, res) => {
-  let tours = await db.all('tours', { where: { active: true }, orderBy: 'price_usd' });
+  const ratings = await ratingsByTour();
+  let tours = (await db.all('tours', { where: { active: true }, orderBy: 'price_usd' }))
+    .map((t) => ({ ...t, rating: ratings[t.id] ? Math.round((ratings[t.id].sum / ratings[t.id].count) * 10) / 10 : null, review_count: ratings[t.id]?.count || 0 }));
   const { country, category, q, maxPrice, duration, featured, style, badge } = req.query;
   if (country) tours = tours.filter((t) => t.country.toLowerCase() === String(country).toLowerCase());
   if (style) tours = tours.filter((t) => (t.style || '').toLowerCase() === String(style).toLowerCase());
@@ -95,7 +109,32 @@ router.get('/tours/:slug', async (req, res) => {
     .map(({ id, name, country, rating, title, body, created_at }) => ({ id, name, country, rating, title, body, created_at }));
   const related = (await db.all('tours', { where: { active: true } }))
     .filter((t) => t.id !== tour.id && (t.country === tour.country || t.style === tour.style)).slice(0, 3);
-  res.json({ ...publicTour(tour), reviews, related });
+  const questions = (await db.all('tour_questions', { where: { tour_id: tour.id, status: 'answered' }, orderBy: 'answered_at', desc: true }))
+    .map(({ id, name, question, answer, answered_by, created_at, answered_at }) => ({ id, name, question, answer, answered_by, created_at, answered_at }));
+  const breakdown = [5, 4, 3, 2, 1].map((n) => ({ stars: n, count: reviews.filter((r) => r.rating === n).length }));
+  const rating = reviews.length ? Math.round((reviews.reduce((a, r) => a + r.rating, 0) / reviews.length) * 10) / 10 : null;
+  res.json({ ...publicTour(tour), reviews, rating, review_count: reviews.length, breakdown, related, questions });
+});
+
+router.post('/tours/:slug/questions', formLimiter, async (req, res) => {
+  if (isBot(req)) return res.status(201).json({ ok: true });
+  const tour = await db.findOne('tours', { slug: req.params.slug, active: true });
+  if (!tour) return res.status(404).json({ error: 'Tour not found' });
+  const q = {
+    id: crypto.randomUUID(),
+    tour_id: tour.id,
+    name: v.str(req.body.name, { max: 80, required: true, name: 'Name' }),
+    email: v.email(req.body.email),
+    question: v.str(req.body.question, { max: 2000, required: true, name: 'Question' }),
+    answer: '',
+    answered_by: '',
+    status: 'pending',
+    created_at: now(),
+    answered_at: null,
+  };
+  await db.insert('tour_questions', q);
+  emails.questionReceived(q, tour);
+  res.status(201).json({ ok: true, message: 'Thank you! We will answer by email, usually within a few hours.' });
 });
 
 router.get('/posts', async (req, res) => {

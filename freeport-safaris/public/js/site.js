@@ -83,7 +83,8 @@
       bar.className = 'compare-bar btn btn-green shadow';
       document.body.appendChild(bar);
     }
-    bar.innerHTML = `<i class="bi bi-layout-three-columns me-1"></i>Compare trips (${ids.length})`;
+    const html = `<i class="bi bi-layout-three-columns me-1"></i>Compare trips (${ids.length})`;
+    if (bar.innerHTML !== html) bar.innerHTML = html; // avoid DOM churn (a MutationObserver watches the page)
     bar.classList.toggle('d-none', !ids.length || document.body.dataset.page === 'compare');
   }
   document.addEventListener('click', (e) => {
@@ -97,7 +98,32 @@
     else { setCompare([...ids, id]); toast('Added to compare. Use the "Compare trips" button to see them side by side.'); }
   });
 
-  const badgeClass = (b) => ({ 'best seller': 'bg-danger', 'best value': 'bg-success', 'editor choice': 'bg-primary', 'deal of the day': 'bg-warning text-dark' }[String(b).toLowerCase()] || 'bg-dark');
+  const badgeClass = (b) => ({ 'best seller': 'bg-danger', 'best value': 'bg-success', 'best price': 'bg-info text-dark', 'editor choice': 'bg-primary', 'deal of the day': 'bg-warning text-dark' }[String(b).toLowerCase()] || 'bg-dark');
+
+  /* ---------- wishlist (saved in this browser only) ---------- */
+  const WISH_KEY = 'fs-wishlist';
+  const getWish = () => { try { return JSON.parse(localStorage.getItem(WISH_KEY) || '[]'); } catch { return []; } };
+  const setWish = (ids) => { try { localStorage.setItem(WISH_KEY, JSON.stringify(ids.slice(0, 50))); } catch { /* storage unavailable */ } updateWish(); };
+  function updateWish() {
+    const ids = getWish();
+    document.querySelectorAll('[data-wish]').forEach((b) => {
+      const on = ids.includes(b.dataset.wish);
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on);
+      const cls = `bi ${on ? 'bi-heart-fill' : 'bi-heart'}`;
+      if (b.querySelector('i').className !== cls) b.querySelector('i').className = cls;
+    });
+    document.querySelectorAll('.wish-count').forEach((el) => { const t = String(ids.length || ''); if (el.textContent !== t) el.textContent = t; });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-wish]');
+    if (!b) return;
+    e.preventDefault();
+    const ids = getWish();
+    if (ids.includes(b.dataset.wish)) setWish(ids.filter((x) => x !== b.dataset.wish));
+    else { setWish([...ids, b.dataset.wish]); toast('Saved to your wishlist.'); }
+  });
+  const ratingStars = (r, n) => (r ? `<span class="stars small" title="${r} out of 5">${'★'.repeat(Math.round(r))}${'☆'.repeat(5 - Math.round(r))}</span> <small class="text-muted">${r} (${n})</small>` : '');
 
   function tourCard(t) {
     const url = `/tours.html?tour=${encodeURIComponent(t.slug)}`;
@@ -108,9 +134,11 @@
         <span class="badge badge-days rounded-pill"><i class="bi bi-clock me-1"></i>${t.duration_days} ${t.duration_days === 1 ? 'Day' : 'Days'}</span>
         ${t.badge ? `<span class="tour-ribbon badge ${badgeClass(t.badge)}">${esc(t.badge)}</span>` : ''}
       </a>
+      <button class="wish-btn" data-wish="${esc(t.id)}" aria-pressed="false" aria-label="Save ${esc(t.title)} to wishlist"><i class="bi bi-heart"></i></button>
       <div class="card-body d-flex flex-column p-4">
         <div class="meta mb-1 d-flex flex-wrap gap-x-3 column-gap-3"><span><i class="bi bi-geo-alt-fill text-terra me-1"></i>${esc(t.destination)}</span>${t.group_size ? `<span><i class="bi bi-people-fill text-terra me-1"></i>${esc(t.group_size)}</span>` : ''}</div>
         <h3 class="card-title h5"><a class="text-reset text-decoration-none" href="${url}">${esc(t.title)}</a></h3>
+        ${t.rating ? `<div class="mb-1">${ratingStars(t.rating, t.review_count)}</div>` : ''}
         <p class="text-muted small flex-grow-1">${esc(t.summary)}</p>
         <div class="small mb-2">${t.style ? `<span class="badge rounded-pill text-bg-light border me-1">${esc(t.style)}</span>` : ''}<span class="badge rounded-pill text-bg-light border">${esc(t.category)}</span></div>
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-1">
@@ -139,7 +167,7 @@
 
   /* ---------- header & footer ---------- */
   const COUNTRIES = ['Uganda', 'Rwanda', 'Kenya', 'Tanzania', 'Zanzibar', 'Burundi'];
-  const STYLES = ['Luxury', 'Midrange', 'Budget', 'Family', 'Honeymoon', 'Birding'];
+  const STYLES = ['Luxury', 'Midrange', 'Budget', 'Family', 'Honeymoon', 'Fly-in', 'Birding'];
 
   function renderHeader() {
     const el = document.getElementById('site-header');
@@ -162,7 +190,12 @@
         </div>
         <div class="d-flex gap-3 align-items-center">
           <form class="top-search" action="/tours.html" role="search"><label for="topQ" class="visually-hidden">Search tours</label><input id="topQ" name="q" placeholder="Search safaris…"><button aria-label="Search"><i class="bi bi-search"></i></button></form>
+          <a href="/wishlist.html" title="My wishlist"><i class="bi bi-heart me-1"></i>Wishlist <span class="wish-count badge rounded-pill bg-warning text-dark"></span></a>
           <a href="/payments.html"><i class="bi bi-credit-card me-1"></i>Make a payment</a>
+          <label class="visually-hidden" for="langSel">Language</label>
+          <select id="langSel" class="lang-select" aria-label="Translate this page">
+            <option value="">🌐 English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="it">Italiano</option><option value="nl">Nederlands</option><option value="pt">Português</option><option value="ru">Русский</option><option value="zh-CN">中文</option><option value="ar">العربية</option><option value="sw">Kiswahili</option>
+          </select>
         </div>
       </div></div>
       <nav class="navbar navbar-expand-xl site-nav sticky-top py-2"><div class="container">
@@ -177,7 +210,7 @@
             ${drop('About Us', ['about', 'vehicles', 'gallery', 'operators'], [['/about.html', 'Who we are'], ['/about.html#team', 'Our team'], ['/vehicles.html', 'Safari vehicles'], ['/gallery.html', 'Safari gallery'], ['/#reviews', 'Client reviews'], '-', ['/operators.html', 'Become a partner operator']])}
             ${drop('Safaris &amp; Tours', ['tours', 'compare'], [['/tours.html', 'All safaris &amp; tours'], '#By country', ...COUNTRIES.map((c) => [`/tours.html?country=${c}`, `${c} safaris`]), '#By type', ...STYLES.map((t) => [`/tours.html?style=${t}`, `${t} safaris`]), '-', ['/compare.html', '<i class="bi bi-layout-three-columns me-1"></i>Compare trips']])}
             ${link('/destinations.html', 'Destinations', 'destinations')}
-            ${drop('Travel Advice', ['travel', 'faq'], [['/travel-guide.html', 'Travel guide'], ['/travel-guide.html#visa', 'Visa &amp; entry help'], ['/travel-guide.html#packing', 'Safari packing list'], ['/travel-guide.html#facts', 'East Africa travel facts'], ['/faq.html', 'FAQs']])}
+            ${drop('Travel Advice', ['travel', 'faq', 'visa', 'facts'], [['/visa.html', 'Visa application guide'], ['/travel-guide.html', 'Travel guide'], ['/travel-facts.html', 'East African travel facts'], ['/travel-guide.html#packing', 'Safari packing list'], ['/faq.html', 'FAQs about Uganda safaris'], ['/compare.html', 'Compare our trips'], ['/payments.html', 'Our payment methods']])}
             ${link('/blog.html', 'Blog', 'blog')}
             ${drop('Contact', ['contact', 'quote', 'payments', 'terms'], [['/contact.html', 'Contact us'], ['/quote.html', 'Request a quote'], ['/payments.html', 'Payment methods'], ['/terms.html', 'Booking conditions']])}
             <li class="nav-item ms-xl-2 mt-2 mt-xl-0 d-flex gap-2">
@@ -213,7 +246,7 @@
           <h5 class="h6">General</h5>
           <ul class="list-unstyled small lh-lg">
             <li><a href="/about.html">About us</a></li><li><a href="/#reviews">Our reviews</a></li><li><a href="/tours.html?badge=Deal%20of%20the%20day">Best deals</a></li>
-            <li><a href="/terms.html">Booking conditions</a></li><li><a href="/travel-guide.html#visa">Visa application help</a></li>
+            <li><a href="/terms.html">Booking conditions</a></li><li><a href="/visa.html">Visa application help</a></li><li><a href="/privacy.html">Privacy policy</a></li><li><a href="/wishlist.html">My wishlist</a></li>
             <li><a href="/travel-guide.html#packing">Safari packing list</a></li><li><a href="/about.html#why">Why travel with us</a></li><li><a href="/faq.html">FAQs</a></li>
           </ul>
         </div>
@@ -350,10 +383,10 @@
     stack.innerHTML = `
       <div class="wa-menu" id="waMenu" role="menu">
         <div class="small fw-bold px-2 pb-1 text-muted">Chat with us on WhatsApp</div>
-        ${COMPANY.phones.map((p) => `<a role="menuitem" href="https://wa.me/${p.wa}?text=${encodeURIComponent('Hello Freeport Safaris! I would like to plan a safari.')}" target="_blank" rel="noopener"><i class="bi bi-whatsapp fs-4 text-success"></i><span><strong>${p.label}</strong><br><small class="text-muted">Usually replies within minutes</small></span></a>`).join('')}
+        ${COMPANY.phones.map((p, i) => `<a role="menuitem" data-wa="${p.wa}" href="https://wa.me/${p.wa}" target="_blank" rel="noopener"><span class="wa-avatar"><i class="bi bi-whatsapp"></i></span><span><strong>${i ? COMPANY.manager : COMPANY.ceo}</strong><br><small class="text-muted">${p.label} · usually replies in minutes</small></span></a>`).join('')}
       </div>
       <button class="float-btn msg" id="msgBtn" aria-label="Send us a message" title="Send us a message"><i class="bi bi-envelope-paper-heart"></i></button>
-      <button class="float-btn wa" id="waBtn" aria-label="Chat on WhatsApp" aria-expanded="false" aria-controls="waMenu"><i class="bi bi-whatsapp"></i></button>
+      <button class="wa-pill" id="waBtn" aria-label="WhatsApp us" aria-expanded="false" aria-controls="waMenu"><span class="wa-label">WhatsApp us</span><span class="wa-icon"><i class="bi bi-whatsapp"></i></span></button>
       <button class="float-btn ai" id="aiBtn" aria-label="Open Freeport AI assistant" aria-expanded="false" aria-controls="aiPanel"><i class="bi bi-stars"></i><span class="pulse"></span></button>`;
     document.body.appendChild(stack);
 
@@ -388,6 +421,13 @@
 
     const waBtn = document.getElementById('waBtn');
     const waMenu = document.getElementById('waMenu');
+    // Like "click to chat": the message names the page the visitor is looking at.
+    waMenu.querySelectorAll('[data-wa]').forEach((a) => {
+      a.addEventListener('click', () => {
+        const page = document.title.split('|')[0].trim();
+        a.href = `https://wa.me/${a.dataset.wa}?text=${encodeURIComponent(`Hello Freeport Safaris! I'm interested in: ${page}\n${location.href}`)}`;
+      });
+    });
     waBtn.addEventListener('click', () => { const open = waMenu.classList.toggle('show'); waBtn.setAttribute('aria-expanded', open); });
     document.addEventListener('click', (e) => { if (!e.target.closest('#waMenu,#waBtn')) { waMenu.classList.remove('show'); waBtn.setAttribute('aria-expanded', 'false'); } });
 
@@ -507,6 +547,33 @@
     document.querySelectorAll('[data-site-img]').forEach((el) => { const u = s[el.dataset.siteImg]; if (u) el.src = u; });
   }
 
+  /* ---------- language translation (Google Translate, loaded only when chosen) ---------- */
+  function setupTranslate() {
+    const sel = document.getElementById('langSel');
+    if (!sel) return;
+    const m = document.cookie.match(/googtrans=\/en\/([\w-]+)/);
+    if (m) { sel.value = m[1]; loadTranslate(); }
+    sel.addEventListener('change', () => {
+      const lang = sel.value;
+      const host = location.hostname;
+      const set = (v, exp) => { document.cookie = `googtrans=${v};path=/;${exp}`; document.cookie = `googtrans=${v};path=/;domain=${host};${exp}`; };
+      if (!lang) set('', 'expires=Thu, 01 Jan 1970 00:00:00 GMT'); else set(`/en/${lang}`, '');
+      location.reload();
+    });
+  }
+  function loadTranslate() {
+    if (document.getElementById('gtScript')) return;
+    const box = document.createElement('div');
+    box.id = 'google_translate_element';
+    box.hidden = true;
+    document.body.appendChild(box);
+    window.googleTranslateInit = () => new window.google.translate.TranslateElement({ pageLanguage: 'en', autoDisplay: false }, 'google_translate_element');
+    const s = document.createElement('script');
+    s.id = 'gtScript';
+    s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateInit';
+    document.body.appendChild(s);
+  }
+
   /* ---------- boot ---------- */
   document.addEventListener('DOMContentLoaded', () => {
     renderHeader();
@@ -514,7 +581,16 @@
     renderFloating();
     applySite();
     updateCompareBar();
+    updateWish();
+    setupTranslate();
+    // Tour cards are added after the page loads; keep their heart and compare buttons in sync.
+    let pending = false;
+    new MutationObserver(() => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => { pending = false; updateWish(); updateCompareBar(); });
+    }).observe(document.body, { childList: true, subtree: true });
   });
 
-  window.FS = { sitePromise, COUNTRIES, STYLES, getCompare, setCompare, updateCompareBar, badgeClass, teamCard, initials, waNum, COMPANY, esc, money, fmtDate, qs, api, toast, submitForm, stars, tourCard, openBooking, getTours, today };
+  window.FS = { getWish, setWish, updateWish, ratingStars, sitePromise, COUNTRIES, STYLES, getCompare, setCompare, updateCompareBar, badgeClass, teamCard, initials, waNum, COMPANY, esc, money, fmtDate, qs, api, toast, submitForm, stars, tourCard, openBooking, getTours, today };
 })();

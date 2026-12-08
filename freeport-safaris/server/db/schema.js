@@ -5,7 +5,7 @@ const tables = {
   tours: {
     columns: ['id', 'slug', 'title', 'country', 'destination', 'category', 'duration_days', 'price_usd',
       'summary', 'description', 'highlights', 'itinerary', 'includes', 'excludes', 'cover_image',
-      'gallery', 'featured', 'active', 'owner_id', 'group_size', 'style', 'transport', 'badge', 'created_at', 'updated_at'],
+      'gallery', 'featured', 'active', 'owner_id', 'group_size', 'style', 'transport', 'badge', 'arrival_info', 'departure_info', 'created_at', 'updated_at'],
     json: ['highlights', 'itinerary', 'includes', 'excludes', 'gallery'],
   },
   posts: {
@@ -13,6 +13,8 @@ const tables = {
       'published', 'published_at', 'created_at', 'updated_at'],
     json: ['images'],
   },
+  // Public questions about a tour ("Inquiries" tab). Shown once answered.
+  tour_questions: { columns: ['id', 'tour_id', 'name', 'email', 'question', 'answer', 'answered_by', 'status', 'created_at', 'answered_at'], json: [] },
   comments: { columns: ['id', 'post_id', 'name', 'email', 'body', 'status', 'created_at'], json: [] },
   reviews: {
     columns: ['id', 'name', 'email', 'country', 'rating', 'title', 'body', 'tour_id', 'status', 'created_at'],

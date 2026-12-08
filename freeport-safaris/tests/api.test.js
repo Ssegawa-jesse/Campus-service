@@ -241,7 +241,7 @@ test('new destinations, safari types, labels and per-tour reviews', async () => 
 
   // itinerary with stay and meals
   const t = await call('POST', '/api/admin/tours', { title: 'Stay Test', country: 'Uganda', destination: 'X', category: 'Wildlife', duration_days: 1, price_usd: 1, summary: 'S', itinerary: 'Arrive :: Drive :: Lodge A :: Dinner', style: 'Budget', badge: 'Best value', group_size: '2-4', transport: 'Van' }, token);
-  assert.deepEqual(t.data.itinerary[0], { day: 1, title: 'Arrive', details: 'Drive', accommodation: 'Lodge A', meals: 'Dinner' });
+  assert.deepEqual(t.data.itinerary[0], { day: 1, title: 'Arrive', destination: '', details: 'Drive', activities: [], image: '', accommodation: 'Lodge A', meals: 'Dinner' });
   assert.equal(t.data.badge, 'Best value');
   await call('DELETE', `/api/admin/tours/${t.data.id}`, null, token);
 });
@@ -276,8 +276,70 @@ test('the version 2 tours are added once and not re-added after deletion', async
   assert.equal(await db.findOne('tours', { slug: 'discover-burundi-3-days' }), null);
 });
 
+test('tours have photos, pick-up info and a day-by-day plan with activities', async () => {
+  const t = (await call('GET', '/api/tours/bwindi-gorilla-trekking-3-days')).data;
+  assert.match(t.cover_image, /^\/img\/photos\//);
+  assert.ok(t.arrival_info && t.departure_info);
+  const d2 = t.itinerary[1];
+  assert.equal(d2.title, 'Gorilla trekking');
+  assert.ok(d2.activities.length >= 4);
+  assert.match(d2.image, /mountain-gorilla/);
+  assert.ok(d2.destination && d2.accommodation && d2.meals);
+  for (const slug of ['sipi-falls-mount-elgon-3-days', 'mount-elgon-wagagai-peak-5-days', 'bwindi-fly-in-gorilla-3-days']) {
+    assert.equal((await call('GET', `/api/tours/${slug}`)).status, 200, slug);
+  }
+  assert.ok((await call('GET', '/api/tours?style=Fly-in')).data.length >= 1);
+});
+
+test('tour questions are private until answered, then shown with the answer', async () => {
+  const slug = 'bwindi-gorilla-trekking-3-days';
+  assert.equal((await call('POST', `/api/tours/${slug}/questions`, { name: 'Ana', email: 'ana@example.com', question: 'Can children trek?' })).status, 201);
+  assert.equal((await call('POST', `/api/tours/${slug}/questions`, { name: 'Ana', email: 'bad', question: 'x' })).status, 400);
+  assert.equal((await call('GET', `/api/tours/${slug}`)).data.questions.length, 0);
+  const q = (await call('GET', '/api/admin/questions', null, token)).data.find((x) => x.name === 'Ana');
+  assert.equal(q.status, 'pending');
+  assert.equal(q.tour_slug, slug);
+  const stats = (await call('GET', '/api/admin/stats', null, token)).data;
+  assert.equal(stats.pendingQuestions, 1);
+  await call('POST', `/api/admin/questions/${q.id}/answer`, { answer: 'The minimum age is 15.' }, token);
+  const shown = (await call('GET', `/api/tours/${slug}`)).data.questions;
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].answer, 'The minimum age is 15.');
+  assert.equal(shown[0].email, undefined, 'asker emails are never public');
+  await call('PATCH', `/api/admin/questions/${q.id}`, { status: 'hidden' }, token);
+  assert.equal((await call('GET', `/api/tours/${slug}`)).data.questions.length, 0);
+});
+
+test('ratings appear on tours and the review breakdown adds up', async () => {
+  const list = (await call('GET', '/api/tours')).data;
+  const bwindi = list.find((t) => t.slug === 'bwindi-gorilla-trekking-3-days');
+  assert.equal(bwindi.review_count, 1);
+  assert.equal(bwindi.rating, 4);
+  const detail = (await call('GET', '/api/tours/bwindi-gorilla-trekking-3-days')).data;
+  assert.equal(detail.breakdown.reduce((a, b) => a + b.count, 0), detail.reviews.length);
+});
+
+test('home page video, team members and blog photos inside the story', async () => {
+  const s = (await call('GET', '/api/site')).data.settings;
+  assert.equal(s.hero_video, '/video/uganda-pearl-of-africa.mp4');
+  assert.equal(s.hero_video_on, true);
+  await call('PUT', '/api/admin/settings/site', { hero_video_on: false, team_members: [{ name: 'Okello Sam', role: 'Driver guide', photo: 'javascript:x' }, { name: '' }] }, token);
+  const s2 = (await call('GET', '/api/site')).data.settings;
+  assert.equal(s2.hero_video_on, false);
+  assert.deepEqual(s2.team_members, [{ name: 'Okello Sam', role: 'Driver guide', photo: '', bio: '' }]);
+  // only videos are accepted on the video upload
+  const fd = new FormData();
+  fd.append('video', new Blob(['not a video'], { type: 'text/plain' }), 'x.txt');
+  const up = await fetch(`${base}/api/admin/upload-video`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: fd });
+  assert.equal(up.status, 400);
+  const p = await call('POST', '/api/admin/posts', { title: 'Inline', content: 'Hello there.\n\n![A falls](/img/photos/sipi-falls-view.jpg)\n\n## Next\n\nMore **text**.' }, token);
+  assert.equal(p.data.excerpt.includes('!['), false, 'photo markup is not shown in the excerpt');
+  assert.equal(p.data.excerpt.includes('**'), false);
+  assert.ok((await call('GET', '/api/posts/photo-diary-sipi-falls-and-wagagai-peak')).data.content.includes('![On the summit'));
+});
+
 test('static pages are served', async () => {
-  for (const p of ['/', '/tours.html', '/blog.html', '/post.html', '/contact.html', '/operators.html', '/about.html', '/destinations.html', '/vehicles.html', '/gallery.html', '/travel-guide.html', '/faq.html', '/payments.html', '/terms.html', '/quote.html', '/compare.html', '/admin/login', '/admin/']) {
+  for (const p of ['/', '/tours.html', '/blog.html', '/post.html', '/contact.html', '/operators.html', '/about.html', '/destinations.html', '/vehicles.html', '/gallery.html', '/travel-guide.html', '/faq.html', '/payments.html', '/terms.html', '/quote.html', '/compare.html', '/visa.html', '/travel-facts.html', '/wishlist.html', '/privacy.html', '/video/uganda-pearl-of-africa.mp4', '/img/photos/wagagai-peak.jpg', '/admin/login', '/admin/']) {
     const res = await fetch(base + p);
     assert.equal(res.status, 200, p);
   }

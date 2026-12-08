@@ -143,6 +143,33 @@ const emails = {
     });
   },
 
+  questionReceived(q, tour) {
+    queueMail({
+      to: q.email,
+      replyTo: config.adminEmails[0],
+      subject: `We received your question about ${tour.title}`,
+      html: layout(`Thank you, ${q.name}!`, `${p(`We have received your question about <strong>${esc(tour.title)}</strong>. Our team will answer by email shortly, and the answer may also be shown on the tour page to help other travellers.`)}<blockquote style="border-left:4px solid #BC6C25;margin:0 0 14px;padding:8px 14px;background:#faf7f2;white-space:pre-wrap">${esc(q.question)}</blockquote>`),
+      text: `Thank you, ${q.name}! We received your question about ${tour.title}:\n\n${q.question}\n\n${c.name}`,
+    });
+    queueMail({
+      to: config.adminEmails,
+      replyTo: q.email,
+      subject: `Tour question: ${tour.title}`,
+      html: layout('New question about a tour', `${rows([['Tour', tour.title], ['Name', q.name], ['Email', q.email]])}<blockquote style="border-left:4px solid #1B4332;margin:14px 0;padding:8px 14px;background:#f3f7f4;white-space:pre-wrap">${esc(q.question)}</blockquote>${p(`<a href="${config.siteUrl}/admin/#moderation" style="color:#BC6C25">Answer it in the dashboard</a> so the answer is emailed and shown on the tour page.`)}`),
+      text: `New question about ${tour.title} from ${q.name} (${q.email}):\n\n${q.question}\n\nAnswer it at ${config.siteUrl}/admin/#moderation`,
+    });
+  },
+
+  questionAnswered(q, tour, staff) {
+    queueMail({
+      to: q.email,
+      replyTo: staff.email,
+      subject: `Answer to your question about ${tour.title}`,
+      html: layout(`Hello ${q.name},`, `${p(`Here is our answer to your question about <strong>${esc(tour.title)}</strong>:`)}<blockquote style="border-left:4px solid #ddd;margin:0 0 14px;padding:8px 14px;color:#666;white-space:pre-wrap">${esc(q.question)}</blockquote><div style="font-size:15px;line-height:1.6;white-space:pre-wrap">${esc(q.answer)}</div>${p(`<br><a href="${config.siteUrl}/tours.html?tour=${encodeURIComponent(tour.slug)}" style="color:#BC6C25">View the tour</a> · ${esc(staff.name)}`)}`),
+      text: `Hello ${q.name},\n\nYour question: ${q.question}\n\nOur answer: ${q.answer}\n\n${staff.name}, ${c.name}`,
+    });
+  },
+
   // Awaited so the dashboard can tell the admin whether the reply was really sent.
   async messageReply(msg, replyBody, staff) {
     const quoted = String(msg.body).split('\n').map((l) => `> ${l}`).join('\n');

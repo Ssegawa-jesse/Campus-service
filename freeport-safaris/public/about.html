@@ -20,7 +20,7 @@
 <body data-page="about">
   <header id="site-header" style="display:contents"></header>
   <main>
-    <section class="page-hero" data-banner="about" style="background-image:url('/img/scenes/savanna.svg')">
+    <section class="page-hero" data-banner="about" style="background-image:url('/img/photos/safari-vans-road.jpg')">
       <div class="container">
         <nav aria-label="breadcrumb"><ol class="breadcrumb mb-2"><li class="breadcrumb-item"><a href="/">Home</a></li><li class="breadcrumb-item active" aria-current="page">About us</li></ol></nav>
         <h1>About Freeport Safaris</h1>
@@ -38,7 +38,7 @@
             <p class="mb-4">We believe a safari should be more than a holiday. It should be a journey full of unforgettable wildlife moments, beautiful landscapes and genuine connections with the people who live here.</p>
             <div class="d-flex flex-wrap gap-2"><a href="/tours.html" class="btn btn-terra">Explore our safaris</a><a href="/quote.html" class="btn btn-outline-green">Plan my trip</a></div>
           </div>
-          <div class="col-lg-6"><img data-site-img="about_image" src="/img/scenes/gorilla.svg" alt="Freeport Safaris in the field" class="w-100 rounded-4 shadow" style="aspect-ratio:4/3;object-fit:cover"></div>
+          <div class="col-lg-6"><img data-site-img="about_image" src="/img/photos/safari-van-group.jpg" alt="Freeport Safaris in the field" class="w-100 rounded-4 shadow" style="aspect-ratio:4/3;object-fit:cover"></div>
         </div>
       </div>
     </section>
@@ -95,6 +95,10 @@
   <footer id="site-footer"></footer>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/js/site.js"></script>
-  <script>FS.sitePromise.then((d) => { if (d) document.getElementById("teamGrid").innerHTML = (d.team || []).map(FS.teamCard).join(""); });</script>
+  <script>FS.sitePromise.then((d) => {
+    if (!d) return;
+    const extra = (d.settings?.team_members || []).map((m) => `<div class="col-6 col-md-4 col-lg-3"><div class="team-card"><div class="avatar">${m.photo ? `<img src="${FS.esc(m.photo)}" alt="${FS.esc(m.name)}">` : FS.esc(FS.initials(m.name))}</div><h3 class="h6 mb-1">${FS.esc(m.name)}</h3>${m.role ? `<div class="role mb-2">${FS.esc(m.role)}</div>` : ""}${m.bio ? `<p class="small text-muted mb-0">${FS.esc(m.bio)}</p>` : ""}</div></div>`).join("");
+    document.getElementById("teamGrid").innerHTML = (d.team || []).map(FS.teamCard).join("") + extra;
+  });</script>
 </body>
 </html>
