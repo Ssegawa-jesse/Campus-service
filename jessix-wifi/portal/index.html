@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b3d91">
+  <title>Jessix WiFi</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 18.5a1.75 1.75 0 1 1 0 3.5 1.75 1.75 0 0 1 0-3.5Zm-4.6-3.3a6.5 6.5 0 0 1 9.2 0l-1.4 1.4a4.5 4.5 0 0 0-6.4 0l-1.4-1.4Zm-3.2-3.2a11 11 0 0 1 15.6 0l-1.4 1.4a9 9 0 0 0-12.8 0L4.2 12Zm-3.2-3.2a15.5 15.5 0 0 1 22 0l-1.4 1.4a13.5 13.5 0 0 0-19.2 0L1 8.8Z"/></svg>
+    </div>
+    <div>
+      <h1>Jessix WiFi</h1>
+      <p id="site-name" class="muted">Fast, affordable internet</p>
+    </div>
+  </header>
+
+  <main>
+    <div id="test-banner" class="banner" hidden>Test mode: no real money is charged.</div>
+    <div id="router-error" class="alert error" hidden></div>
+
+    <nav class="tabs" role="tablist">
+      <button role="tab" class="tab active" data-tab="buy" aria-selected="true">Buy package</button>
+      <button role="tab" class="tab" data-tab="voucher" aria-selected="false">Voucher</button>
+      <button role="tab" class="tab" data-tab="code" aria-selected="false">I have a code</button>
+    </nav>
+
+    <!-- 1. Buy with Mobile Money -->
+    <section id="tab-buy" class="panel">
+      <div id="step-packages">
+        <h2>Choose a package</h2>
+        <div id="packages" class="packages" aria-live="polite"><p class="muted">Loading packages…</p></div>
+      </div>
+
+      <form id="pay-form" class="card" hidden novalidate>
+        <div class="selected">
+          <div>
+            <span class="muted">Package</span>
+            <strong id="sel-name"></strong>
+          </div>
+          <div class="right">
+            <span class="muted">Price</span>
+            <strong id="sel-price"></strong>
+          </div>
+        </div>
+        <label for="phone">Mobile Money number</label>
+        <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX" required>
+        <fieldset class="networks">
+          <legend>Network</legend>
+          <label class="net mtn"><input type="radio" name="network" value="MTN"> MTN MoMo</label>
+          <label class="net airtel"><input type="radio" name="network" value="AIRTEL"> Airtel Money</label>
+        </fieldset>
+        <p class="form-error" id="pay-error" role="alert"></p>
+        <button type="submit" class="btn primary" id="pay-btn">Pay with Mobile Money</button>
+        <button type="button" class="btn link" id="change-pkg">Choose another package</button>
+      </form>
+
+      <div id="waiting" class="card center" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <h2>Check your phone</h2>
+        <p id="waiting-msg">Enter your Mobile Money PIN to approve the payment.</p>
+        <p class="muted small">Reference: <span id="waiting-ref"></span></p>
+        <button type="button" class="btn link" id="cancel-wait">Cancel</button>
+      </div>
+    </section>
+
+    <!-- 2. Voucher -->
+    <section id="tab-voucher" class="panel" hidden>
+      <form id="voucher-form" class="card" novalidate>
+        <h2>Use a voucher</h2>
+        <p class="muted">Bought a printed voucher from a Jessix agent? Enter the code here.</p>
+        <label for="voucher-code">Voucher code</label>
+        <input id="voucher-code" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. K7PM4QXA" required>
+        <p class="form-error" id="voucher-error" role="alert"></p>
+        <button type="submit" class="btn primary">Connect</button>
+      </form>
+    </section>
+
+    <!-- 3. Existing access code -->
+    <section id="tab-code" class="panel" hidden>
+      <form id="code-form" class="card" novalidate>
+        <h2>Connect with your access code</h2>
+        <p class="muted">Use the code you received by SMS or on screen after paying.</p>
+        <label for="access-code">Access code</label>
+        <input id="access-code" class="code-input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. BFRK75H4" required>
+        <p class="form-error" id="code-error" role="alert"></p>
+        <div class="row">
+          <button type="submit" class="btn primary">Connect</button>
+          <button type="button" class="btn secondary" id="check-btn">Check time left</button>
+        </div>
+        <div id="code-status" class="status" hidden></div>
+      </form>
+    </section>
+
+    <!-- Success -->
+    <section id="success" class="card center" hidden>
+      <div class="tick" aria-hidden="true">✓</div>
+      <h2>You're ready to browse</h2>
+      <p class="muted">Your access code</p>
+      <p class="access-code" id="success-code"></p>
+      <p id="success-detail" class="muted"></p>
+      <button type="button" class="btn primary" id="connect-btn">Connect now</button>
+      <p class="small muted" id="success-note">Keep this code. You can use it to reconnect until it expires.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Need help? Call Jessix WiFi support.</p>
+    <p class="small muted">&copy; <span id="year"></span> Jessix WiFi</p>
+  </footer>
+
+  <!-- Hidden form that logs the customer in on the MikroTik hotspot -->
+  <form id="router-login" method="post" hidden>
+    <input type="hidden" name="username">
+    <input type="hidden" name="password">
+    <input type="hidden" name="dst">
+    <input type="hidden" name="popup" value="false">
+  </form>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

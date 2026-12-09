@@ -1,0 +1,53 @@
+# Jessix WiFi - FreeRADIUS SQL module (PostgreSQL)
+# Install: copy to /etc/freeradius/3.0/mods-available/sql and link it into mods-enabled.
+#
+# Connection details come from environment variables so the same file works
+# on a server and in Docker. Set them in /etc/default/freeradius (Debian/Ubuntu)
+# or in docker-compose.yml:
+#   JESSIX_DB_HOST, JESSIX_DB_PORT, JESSIX_DB_NAME, JESSIX_DB_USER, JESSIX_DB_PASS
+sql {
+	dialect = "postgresql"
+	driver = "rlm_sql_${dialect}"
+
+	postgresql {
+		send_application_name = yes
+	}
+
+	server = $ENV{JESSIX_DB_HOST}
+	port = $ENV{JESSIX_DB_PORT}
+	login = $ENV{JESSIX_DB_USER}
+	password = $ENV{JESSIX_DB_PASS}
+	radius_db = $ENV{JESSIX_DB_NAME}
+
+	acct_table1 = "radacct"
+	acct_table2 = "radacct"
+	postauth_table = "radpostauth"
+	authcheck_table = "radcheck"
+	groupcheck_table = "radgroupcheck"
+	authreply_table = "radreply"
+	groupreply_table = "radgroupreply"
+	usergroup_table = "radusergroup"
+
+	delete_stale_sessions = yes
+
+	pool {
+		start = 2
+		min = 2
+		max = 16
+		spare = 4
+		uses = 0
+		retry_delay = 30
+		lifetime = 0
+		idle_timeout = 60
+	}
+
+	# Routers (MikroTik hotspots) are read from the "nas" table, which the
+	# Jessix admin dashboard fills in when you add a site.
+	# FreeRADIUS reads it at start-up: restart FreeRADIUS after adding a site.
+	read_clients = yes
+	client_table = "nas"
+
+	group_attribute = "SQL-Group"
+
+	$INCLUDE ${modconfdir}/${.:name}/main/${dialect}/queries.conf
+}

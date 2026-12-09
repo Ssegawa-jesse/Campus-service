@@ -1,0 +1,68 @@
+# Jessix WiFi - FreeRADIUS virtual server
+# Install: copy to /etc/freeradius/3.0/sites-available/jessix, link it into
+# sites-enabled and remove sites-enabled/default.
+#
+# Flow for a hotspot login:
+#   authorize  : sql loads the access code from radcheck/radreply,
+#                expiration rejects it after its Expiration date and sets Session-Timeout
+#   session    : sql enforces Simultaneous-Use (number of devices in the package)
+#   accounting : sql writes the session to radacct (shown as "online" in the dashboards)
+
+server default {
+
+listen {
+	type = auth
+	ipaddr = *
+	port = 1812
+}
+
+listen {
+	type = acct
+	ipaddr = *
+	port = 1813
+}
+
+authorize {
+	filter_username
+	preprocess
+	chap
+	sql
+	expiration
+	logintime
+	pap
+}
+
+authenticate {
+	Auth-Type PAP {
+		pap
+	}
+	Auth-Type CHAP {
+		chap
+	}
+}
+
+preacct {
+	preprocess
+	acct_unique
+}
+
+accounting {
+	sql
+	attr_filter.accounting_response
+}
+
+session {
+	sql
+}
+
+post-auth {
+	sql
+	remove_reply_message_if_eap
+	Post-Auth-Type REJECT {
+		sql
+		attr_filter.access_reject
+		remove_reply_message_if_eap
+	}
+}
+
+}
